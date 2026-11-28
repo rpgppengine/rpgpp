@@ -7,7 +7,7 @@ using namespace editor;
 ActorEditCommand::ActorEditCommand() {}
 
 void ActorEditCommand::execute() {
-	Animation &anim = actor->getAnimationRef(animationId);
+	Animation &anim = actor->getAnimation(animationId);
 	oldFrame = anim.getFrame(frameIndex);
 	oldAnim = anim;
 
@@ -34,7 +34,7 @@ void ActorEditCommand::execute() {
 }
 
 void ActorEditCommand::undo() {
-	Animation &anim = actor->getAnimationRef(animationId);
+	Animation &anim = actor->getAnimation(animationId);
 
 	switch (commandType) {
 		case ACTOR_CMD_NEWFRAME:

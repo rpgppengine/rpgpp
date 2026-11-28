@@ -146,7 +146,7 @@ void Actor::unload() const { tileSet.unload(); }
 
 int Actor::getCurrentFrame() const { return this->currentFrame; }
 
-int Actor::getAnimationCount() const { return this->getAnimationRaw(this->currentAnimation).getSize(); }
+int Actor::getAnimationCount() { return this->getAnimation(this->currentAnimation).getSize(); }
 
 Direction Actor::getAnimationDirection() const {
 	if (dirMap.count(currentAnimation) > 0) {
@@ -156,18 +156,16 @@ Direction Actor::getAnimationDirection() const {
 	}
 }
 
-IVector Actor::getCurrentAnimationAtlas() const {
-	return this->getAnimationRaw(this->currentAnimation).getFrame(currentFrame);
-}
+IVector Actor::getCurrentAnimationAtlas() { return this->getAnimation(this->currentAnimation).getFrame(currentFrame); }
 
-IVector Actor::getAnimationAtlasByIdx(int frameIndex) const {
-	return this->getAnimationRaw(this->currentAnimation).getFrame(frameIndex);
+IVector Actor::getAnimationAtlasByIdx(int frameIndex) {
+	return this->getAnimation(this->currentAnimation).getFrame(frameIndex);
 }
 
 void Actor::setCurrentFrame(int frameIndex) {
 	this->currentFrame = frameIndex;
 
-	Animation anim = getAnimationRaw(currentAnimation);
+	Animation &anim = getAnimation(currentAnimation);
 	atlasCoords = anim.getFrame(currentFrame);
 }
 
@@ -323,7 +321,7 @@ void Actor::changeAnimation(const std::string &id) {
 
 		// change to the first frame of the new animation immidiately
 		frameCounter = (60 / frameSpeed);
-		atlasCoords = getAnimationRaw(id).getFrame(0);
+		atlasCoords = getAnimation(id).getFrame(0);
 	}
 }
 
@@ -338,17 +336,9 @@ void Actor::changeAnimationDir(Direction id) {
 
 std::string Actor::getCurrentAnimationId() { return currentAnimation; }
 
-std::map<std::string, Animation> &Actor::getAnimationsRaw() { return animations; }
+std::map<std::string, Animation> &Actor::getAnimationsMap() { return animations; }
 
-Animation Actor::getAnimationRaw(const std::string &id) const {
-	if (animations.count(id) > 0) {
-		return animations.at(id);
-	} else {
-		return Animation{};
-	}
-}
-
-Animation &Actor::getAnimationRef(const std::string &id) {
+Animation &Actor::getAnimation(const std::string &id) {
 	if (animations.count(id) == 0) return animations[ANIM_DOWN_IDLE];
 	return animations.at(id);
 }

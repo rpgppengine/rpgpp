@@ -148,7 +148,7 @@ void ActorAnimationsPanel::init(Actor *ptr) {
 	actor = ptr;
 
 	animationsDrop->clear();
-	for (auto &pair : actor->getAnimationsRaw()) {
+	for (auto &pair : actor->getAnimationsMap()) {
 		animationsDrop->addItem(pair.first);
 	}
 
@@ -163,7 +163,7 @@ void ActorAnimationsPanel::showAnimationFrames(const std::string &id) {
 	auto tileSize = actor->getTileSet().getTileSize();
 	float ratio = tileSize.y / tileSize.x;
 
-	Animation anim = actor->getAnimationRaw(id);
+	Animation &anim = actor->getAnimation(id);
 
 	int i = 0;
 	for (auto &frame : anim.getFrames()) {

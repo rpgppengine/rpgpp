@@ -138,15 +138,15 @@ public:
 	/** Get the current direction of this actor. */
 	Direction getAnimationDirection() const;
 	/** Get the current animation atlas of this actor. */
-	IVector getCurrentAnimationAtlas() const;
+	IVector getCurrentAnimationAtlas();
 	/** Get the current animation rectangle of this actor. */
 	Rectangle getCurrentAnimationRectangle();
 	/** Get an atlas of this actor by frame index. */
-	IVector getAnimationAtlasByIdx(int frameIndex) const;
+	IVector getAnimationAtlasByIdx(int frameIndex);
 	/** Set the current frame. */
 	void setCurrentFrame(int frameIndex);
 	/** Get the current size of the animation in the direction. */
-	int getAnimationCount() const;
+	int getAnimationCount();
 	/** Set this Actor's TileSet using a path to the tileset file. */
 	void setTileSet(const std::string &newTileSetSource);
 	/** The callback when the current frame changes. */
@@ -169,13 +169,10 @@ public:
 	void changeAnimation(const std::string &id);
 	/* Get the id of the current animation. */
 	std::string getCurrentAnimationId();
-	/** Get the path of the used TileSet. */
-	// std::string getTileSetSource() const;
 	/** Get an array of this Actor's animations */
-	std::map<std::string, Animation> &getAnimationsRaw();
+	std::map<std::string, Animation> &getAnimationsMap();
 	/** Get a specific animation */
-	Animation getAnimationRaw(const std::string &id) const;
-	Animation &getAnimationRef(const std::string &id);
+	Animation &getAnimation(const std::string &id);
 	void addAnimation(const std::string &id, std::vector<IVector> frames);
 	void removeAnimation(const std::string &id);
 	/** Whether this Actor has an Interactable. */

@@ -46,29 +46,53 @@ void editor::BoundingBox::update() {
 			rect.height = snap * std::floor(rect.height / snap);
 		} else {
 			if (downResize[RESIZE_LEFT]) {
-				rect.x = mousePos.x;
-				rect.x = snap * std::floor(rect.x / snap);
+				if (mousePos.x > endX) {
+					rect.x = endX;
+					downResize.set(RESIZE_LEFT, false);
+					downResize.set(RESIZE_RIGHT);
+				} else {
+					rect.x = mousePos.x;
+					rect.x = snap * std::floor(rect.x / snap);
 
-				rect.width = endX - rect.x;
-				rect.width = snap * std::floor(rect.width / snap);
+					rect.width = endX - rect.x;
+					rect.width = snap * std::floor(rect.width / snap);
+				}
 			}
 			if (downResize[RESIZE_TOP]) {
-				rect.y = mousePos.y;
-				rect.y = snap * std::floor(rect.y / snap);
+				if (mousePos.y > endY) {
+					rect.y = endY;
+					downResize.set(RESIZE_TOP, false);
+					downResize.set(RESIZE_BOTTOM);
+				} else {
+					rect.y = mousePos.y;
+					rect.y = snap * std::floor(rect.y / snap);
 
-				rect.height = endY - rect.y;
-				rect.height = snap * std::floor(rect.height / snap);
+					rect.height = endY - rect.y;
+					rect.height = snap * std::floor(rect.height / snap);
+				}
 			}
 
 			if (downResize[RESIZE_RIGHT]) {
-				rect.width = mousePos.x - rect.x;
-				rect.width = snap * std::floor(rect.width / snap);
+				if (mousePos.x < oldRect.x) {
+					downResize.set(RESIZE_RIGHT, false);
+					downResize.set(RESIZE_LEFT);
+				} else {
+					rect.width = mousePos.x - rect.x;
+					rect.width = snap * std::floor(rect.width / snap);
+				}
 			}
 			if (downResize[RESIZE_BOTTOM]) {
-				rect.height = mousePos.y - rect.y;
-				rect.height = snap * std::floor(rect.height / snap);
+				if (mousePos.y < oldRect.y) {
+					downResize.set(RESIZE_BOTTOM, false);
+					downResize.set(RESIZE_TOP);
+				} else {
+					rect.height = mousePos.y - rect.y;
+					rect.height = snap * std::floor(rect.height / snap);
+				}
 			}
 		}
+
+		rect.width = std::fabs(rect.width);
 
 		if (!RectangleEquals(oldRect, rect)) {
 			rectChanged.invoke(oldRect, rect);
