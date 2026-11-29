@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstring>
 #include <memory>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -68,15 +69,13 @@ TextEdit::TextEdit() {
 			SetMouseCursor(MOUSE_CURSOR_IBEAM);
 		}
 	});
+
+	setText("");
 }
 
 TextEdit::~TextEdit() { unload(); }
 
-void TextEdit::unload() {
-	if (lines != nullptr) {
-		MemFree(lines);
-	}
-}
+void TextEdit::unload() {}
 
 void TextEdit::applyTheme(const mINI::INIStructure &struc) {
 	Widget::applyTheme(struc);
@@ -147,10 +146,25 @@ void TextEdit::draw() {
 void TextEdit::drawText(Vector2 textBegin) {
 	auto &rend = render->as<TextEditRender>();
 
+	if (lineStarts.empty()) return;
+
 	float totalFontSize = rend.fontSize > 0 ? rend.fontSize : Gui::instance->labelFontSize;
 	float spacing = rend.spacing > 0 ? rend.spacing : Gui::instance->fontSpacing;
+	float lineHeight = totalFontSize + 2.0f;
 
-	DrawTextEx(*rend.font, text.c_str(), textBegin, totalFontSize, spacing, rend.borderColor);
+	int firstLine = scissorY / lineHeight;
+	int visibleLinesCount = scissorContentRect.height / lineHeight;
+	int lastLine = firstLine + visibleLinesCount;
+	if (lastLine >= rowCount) lastLine = rowCount - 1;
+
+	for (int row = firstLine; row <= lastLine; row++) {
+		int startByte = lineStarts[row];
+		int endByte = (lineStarts.size() > (row + 1)) ? lineStarts[row + 1] : text.size();
+
+		Vector2 linePos = {textBegin.x, textBegin.y + (row * lineHeight)};
+		std::string lineStr(text.data() + startByte, endByte - startByte);
+		DrawTextEx(*rend.font, lineStr.c_str(), linePos, totalFontSize, spacing, rend.borderColor);
+	}
 }
 
 void TextEdit::leftMouseClicked() {
@@ -186,7 +200,11 @@ void TextEdit::mouseLeft() {
 void TextEdit::mouseMoved(Vector2 mousePos, Vector2 relative) {
 	if (mouseHeld) {
 		auto pos = getPositionFromMouse();
-		auto range = CodepointsToCharsRange(lines[pos.row], 0, pos.column);
+
+		auto lineCharsRange = getLineCharsRange(pos.row);
+		std::string_view lineView(text.data() + lineCharsRange.start, lineCharsRange.end - lineCharsRange.start);
+
+		auto range = CodepointsToCharsRange(lineView, 0, pos.column);
 		this->selectEnd = pos;
 		this->cursorPos = pos;
 		setCursorRect();
@@ -197,6 +215,42 @@ void TextEdit::mouseMoved(Vector2 mousePos, Vector2 relative) {
 void TextEdit::drawCursor() {
 	auto &rend = render->as<TextEditRender>();
 	DrawRectangleRec(cursorRect, rend.borderColor);
+}
+
+CharsRange TextEdit::getLineCharsRange(size_t row) {
+	if (lineStarts.empty() || row >= rowCount) return {0, 0};
+
+	size_t startByte = lineStarts[row];
+	size_t endByte = (lineStarts.size() > (row + 1)) ? lineStarts[row + 1] : text.size();
+	if (endByte > startByte && text[endByte - 1] == '\n') {
+		endByte--;
+	}
+
+	return {startByte, endByte};
+}
+
+size_t TextEdit::getLineCodepointCount(int row) {
+	if (lineStarts.empty() || row >= rowCount) return 0;
+
+	auto chars = getLineCharsRange(row);
+
+	char *lineBegin = text.data() + chars.start;
+	char *lineEnd = text.data() + chars.end;
+
+	int result = 0;
+	while (lineBegin < lineEnd) {
+		int codepointSize = 0;
+		GetCodepoint(lineBegin, &codepointSize);
+
+		result++;
+		lineBegin += codepointSize;
+	}
+	return result;
+}
+
+std::string_view TextEdit::getLineView(int row) {
+	auto range = getLineCharsRange(row);
+	return std::string_view(text.data() + range.start, range.end - range.start);
 }
 
 void TextEdit::setCursorFromMouse() {
@@ -224,21 +278,29 @@ CursorPosition TextEdit::getPositionFromMouse() {
 
 	int row = static_cast<int>((mousePos.y / (totalFontSize + 2)));
 	if (row >= rowCount) row = rowCount - 1;
-	std::string_view line = lines[row];
+
+	auto charsRange = getLineCharsRange(row);
 
 	int col = 0;
-	for (auto i = 0; i <= line.size(); i++) {
-		std::string sub = TextSubtext(line.data(), 0, i);
-		Vector2 subMeasure = MeasureTextEx(*rend.font, sub.c_str(), totalFontSize, spacing);
-		if (subMeasure.x > mousePos.x) {
-			col = i - 1;
+	char *lineBegin = text.data() + charsRange.start;
+	char *lineEnd = text.data() + charsRange.end;
+
+	float totalMeasure = 0;
+	while (lineBegin < lineEnd) {
+		int codepointSize = 0;
+		int codepoint = GetCodepoint(lineBegin, &codepointSize);
+
+		char buffer[8] = {0};
+		memcpy(buffer, lineBegin, codepointSize);
+
+		Vector2 measure = MeasureTextEx(*rend.font, buffer, totalFontSize, spacing);
+		totalMeasure += measure.x;
+		if (totalMeasure > mousePos.x) {
 			break;
 		}
-	}
 
-	Vector2 measure = MeasureTextEx(*rend.font, line.data(), totalFontSize, spacing);
-	if (mousePos.x > measure.x) {
-		col = line.size();
+		col++;
+		lineBegin += codepointSize;
 	}
 
 	cursorPos.row = row;
@@ -248,53 +310,74 @@ CursorPosition TextEdit::getPositionFromMouse() {
 }
 
 void TextEdit::setCursorRect() {
+	int row = cursorPos.row;
+
 	auto &rend = render->as<TextEditRender>();
 	float totalFontSize = rend.fontSize > 0 ? rend.fontSize : Gui::instance->labelFontSize;
 	float spacing = rend.spacing > 0 ? rend.spacing : Gui::instance->fontSpacing;
+	float lineHeight = totalFontSize + 2;
 
-	std::string_view line = lines[cursorPos.row];
+	int startByte = lineStarts[row];
+	int endByte = (lineStarts.size() > (row + 1)) ? lineStarts[row + 1] : text.size();
 
-	std::string sub = TextSubtext(line.data(), 0, cursorPos.column);
-	Vector2 subMeasure = MeasureTextEx(*rend.font, sub.c_str(), totalFontSize, spacing);
+	std::string_view lineView(text.data() + startByte, endByte - startByte);
+	auto range = CodepointsToCharsRange(lineView, 0, cursorPos.column);
+
+	int firstLine = scissorY / lineHeight;
+	float textBegin = -(firstLine * lineHeight);
+	std::string prefix(lineView.substr(0, range.end));
+	Vector2 subMeasure = MeasureTextEx(*rend.font, prefix.c_str(), totalFontSize, spacing);
 	cursorRect.x = rect.x + rend.padding + subMeasure.x - scissorX;
-	cursorRect.y = rect.y + rend.padding + ((totalFontSize + 2) * cursorPos.row) - scissorY;
+	cursorRect.y = rect.y + rend.padding + (lineHeight * cursorPos.row) - scissorY;
 	cursorRect.height = totalFontSize;
 
 	setOffset();
 }
 
 size_t TextEdit::calcCharPos(size_t row, size_t col) {
-	int charPos = 0;
-	for (int i = 0; i < row; i++) {
-		charPos += TextLength(lines[i]) + 1;
+	if (lineStarts.empty()) return 0;
+
+	if (col > getLineCodepointCount(row)) {
+		col = getLineCodepointCount(row);
 	}
 
-	std::string_view line = lines[row];
-	int count = GetCodepointCount(line.data());
+	int startByte = lineStarts[row];
+	int endByte = (lineStarts.size() > (row + 1)) ? lineStarts[row + 1] : text.size();
 
-	charPos += (count > col ? col : count);
-	return charPos;
+	auto range = CodepointsToCharsRange(getLineView(row), 0, col);
+	int result = startByte + range.end;
+	return result;
 }
 
 void TextEdit::reloadLines() {
-	unload();
-	lines = LoadTextLines(this->text.c_str(), &rowCount);
+	lineStarts.clear();
+	lineStarts.push_back(0);
+	for (size_t i = 0; i < text.size(); i++) {
+		if (text.at(i) == '\n') {
+			lineStarts.push_back(i + 1);
+		}
+	}
+	rowCount = lineStarts.size();
 
 	auto &rend = render->as<TextEditRender>();
 	float totalFontSize = rend.fontSize > 0 ? rend.fontSize : Gui::instance->labelFontSize;
-	scrollMax = (rowCount * (totalFontSize + 2));
 
-	// scrollbar
-	scrollbar->maxContent = scrollMax;
-
+	float lineHeight = totalFontSize + 2;
+	float contentHeight = lineHeight * rowCount;
 	scissorContentRect = getPaddingRect();
-	if (scrollMax > scissorContentRect.height) {
+
+	if (overflownY) {
+		scissorContentRect.width -= EDUI_DEFAULT_HEIGHT;
+	}
+
+	if (contentHeight > scissorContentRect.height) {
 		overflownY = true;
-		scrollMax -= scissorContentRect.height;
+		scrollMax = contentHeight - scissorContentRect.height;
 	} else {
 		overflownY = false;
 	}
 
+	scrollbar->maxContent = contentHeight;
 	scrollbar->visible = overflownY;
 	scrollbar->setMaxScroll(scrollMax);
 
@@ -302,13 +385,13 @@ void TextEdit::reloadLines() {
 }
 
 void TextEdit::fixScroll() {
-	if (scissorY >= 0.0f) {
+	if (scissorY <= 0.0f) {
 		scissorY = 0;
 		scrollbar->setValue(-scissorX);
 		return;
 	}
 
-	if (scissorY < scrollMax) {
+	if (scissorY > scrollMax) {
 		scissorY = scrollMax;
 		scrollbar->setValue(-scissorX);
 		return;
@@ -336,12 +419,17 @@ void TextEdit::drawSelectionLine(PosRange range) {
 	float totalFontSize = rend.fontSize > 0 ? rend.fontSize : Gui::instance->labelFontSize;
 	float spacing = rend.spacing > 0 ? rend.spacing : Gui::instance->fontSpacing;
 
-	auto bytes = CodepointsToCharsRange(lines[range.start.row], range.start.column, range.end.column);
+	int row = range.start.row;
+	int startByte = lineStarts[row];
+	int endByte = (lineStarts.size() > (row + 1)) ? lineStarts[row + 1] : text.size();
 
-	std::string subA = TextSubtext(lines[range.start.row], 0, bytes.start);
+	std::string_view lineView(text.data() + startByte, endByte - startByte);
+	auto bytes = CodepointsToCharsRange(lineView, range.start.column, range.end.column);
+
+	std::string subA(lineView.substr(0, bytes.start));
 	Vector2 measureA = MeasureTextEx(*rend.font, subA.c_str(), totalFontSize, spacing);
 
-	std::string subB = TextSubtext(lines[range.start.row], bytes.start, bytes.end - bytes.start);
+	std::string subB(lineView.substr(bytes.start, bytes.end - bytes.start));
 	Vector2 measureB = MeasureTextEx(*rend.font, subB.c_str(), totalFontSize, spacing);
 
 	Rectangle selectionRect = {(rect.x + rend.padding + measureA.x - scissorX),
@@ -356,15 +444,15 @@ void TextEdit::drawSelection() {
 	float spacing = rend.spacing > 0 ? rend.spacing : Gui::instance->fontSpacing;
 
 	auto range = normalizeSelection();
+	int row = range.start.row;
 
-	size_t firstLineEnd =
-		(range.start.row == range.end.row) ? range.end.column : GetCodepointCount(lines[range.start.row]);
+	size_t firstLineEnd = (range.start.row == range.end.row) ? range.end.column : getLineCodepointCount(row);
 	PosRange firstRange = {range.start, {range.start.row, static_cast<uint16_t>(firstLineEnd)}};
 	drawSelectionLine(firstRange);
 
 	for (size_t iRow = (range.start.row + 1); iRow < (range.end.row); iRow++) {
 		PosRange iRange = {{static_cast<uint16_t>(iRow), 0},
-						   {static_cast<uint16_t>(iRow), static_cast<uint16_t>(GetCodepointCount(lines[iRow]))}};
+						   {static_cast<uint16_t>(iRow), static_cast<uint16_t>(getLineCodepointCount(iRow))}};
 		drawSelectionLine(iRange);
 	}
 
@@ -374,11 +462,7 @@ void TextEdit::drawSelection() {
 	}
 }
 
-void TextEdit::resetSelection() {
-	// selectStart = {0, 0};
-	// selectEnd = selectStart;
-	selectStart = selectEnd;
-}
+void TextEdit::resetSelection() { selectStart = selectEnd; }
 
 void TextEdit::eraseSelection() {
 	auto selectNormalized = normalizeSelection();
@@ -412,6 +496,11 @@ void TextEdit::setOffset() {
 		cursorRect.x += diff;
 	}
 
+	if (scissorX < 0) {
+		scissorX = 0;
+		cursorRect.x = paddingRect.x;
+	}
+
 	// y
 	if ((cursorRect.y + cursorRect.height) > (paddingRect.y + paddingRect.height)) {
 		float diff = (cursorRect.y + cursorRect.height) - (paddingRect.y + paddingRect.height);
@@ -431,6 +520,10 @@ void TextEdit::setOffset() {
 	if (scissorY > scrollMax) {
 		float diff = (paddingRect.y + paddingRect.height) - (cursorRect.y + cursorRect.height);
 		scissorY -= diff;
+	}
+	if (scissorY < 0) {
+		scissorY = 0;
+		scrollbar->setValue(scissorY);
 	}
 }
 
@@ -458,7 +551,7 @@ void TextEdit::handleArrowKeys(KeyboardKey key) {
 
 			if (text.at(charPos) == '\n') {
 				cursorPos.row--;
-				cursorPos.column = TextLength(lines[cursorPos.row]);
+				cursorPos.column = getLineCodepointCount(cursorPos.row);
 				setCursorRect();
 			}
 		}
@@ -531,8 +624,7 @@ void TextEdit::handleDeletionKeys(KeyboardKey key) {
 
 			if (text.at(charPos) == '\n') {
 				cursorPos.row--;
-				std::string_view line = lines[cursorPos.row];
-				cursorPos.column = line.size();
+				cursorPos.column = getLineCodepointCount(cursorPos.row);
 			}
 
 			text = text.erase(charPos, size);
@@ -644,7 +736,8 @@ void TextEdit::handleSelectionKeys(KeyboardKey key, KeyModifier mod) {
 		selectStart.column = 0;
 
 		selectEnd.row = rowCount - 1;
-		selectEnd.column = GetCodepointCount(lines[rowCount - 1]);
+		selectEnd.column = getLineCodepointCount(rowCount - 1);
+		// selectEnd.column = GetCodepointCount(lines[rowCount - 1]);
 
 		cursorPos = selectEnd;
 		setCursorRect();
@@ -663,8 +756,7 @@ void TextEdit::keyPressed(KeyboardKey key, KeyModifier mod, bool held) {
 
 		// end
 		if (key == KEY_END || (key == KEY_KP_1 && mod.numlock)) {
-			std::string_view line = lines[cursorPos.row];
-			cursorPos.column = line.size();
+			cursorPos.column = getLineCodepointCount(cursorPos.row);
 			charPos = calcCharPos(cursorPos.row, cursorPos.column);
 			setCursorRect();
 		}
@@ -672,7 +764,7 @@ void TextEdit::keyPressed(KeyboardKey key, KeyModifier mod, bool held) {
 		handleSelectionKeys(key, mod);
 	}
 
-	bool val = held && debounce == 0;
+	bool val = !held || debounce == 0;
 
 	if (val) {
 		handleArrowKeys(key);

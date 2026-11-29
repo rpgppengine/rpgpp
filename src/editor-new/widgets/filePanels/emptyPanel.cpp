@@ -7,6 +7,8 @@
 #include "edui/fileInput.hpp"
 #include "edui/gui.hpp"
 #include "edui/label.hpp"
+#include "edui/textEdit.hpp"
+#include "raylib.h"
 #include "widgets/filePanels/filePanel.hpp"
 #include "widgets/propertyList.hpp"
 
@@ -20,21 +22,12 @@ EmptyPanel::EmptyPanel() : FilePanel() {
 	label->render->as<edui::LabelRender>().vertAlign = edui::VerticalAlignment::TEXT_CENTER;
 	add(label);
 
-	auto fileValue = std::make_shared<edui::FileInput>();
-	fileValue->setSize({0, 100}, {0, edui::EDUI_SECONDARY_HEIGHT});
-	fileValue->addImagesCategory();
-	fileValue->lockBasePath(Editor::getInstance().getResources().getProject().getBasePath());
-	add(fileValue);
+	auto textEdit = std::make_shared<edui::TextEdit>();
+	textEdit->setSize({0.5, 0}, {0.5, 0});
+	add(textEdit);
 
-	auto propertyList = std::make_shared<PropertyList>();
-	propertyList->setSize({0, 220}, {0.5, 0});
-	add(propertyList);
-
-	ElementProperty prop = 1;
-	propertyList->addPropertyVar("property", prop);
-
-	ElementProperty prop2 = false;
-	propertyList->addPropertyVar("check", prop2);
+	std::string text = LoadFileText("scripts/battle.lua");
+	textEdit->setText(text);
 }
 
 void EmptyPanel::init() { label->setText(sourcePath); }

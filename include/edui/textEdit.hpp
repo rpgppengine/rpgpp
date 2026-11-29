@@ -5,6 +5,8 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <string_view>
+#include <vector>
 
 #include "edui/label.hpp"
 #include "edui/verticalScrollbar.hpp"
@@ -76,7 +78,7 @@ protected:
 
 	std::string text = "";
 	int rowCount = 0;
-	char **lines = nullptr;
+	std::vector<size_t> lineStarts;
 
 	CursorPosition cursorPos;
 	Rectangle cursorRect = {0, 0, EDUI_TEXTEDIT_CURSOR_WIDTH, 16};
@@ -85,6 +87,10 @@ protected:
 	bool mouseHeld = false;
 	CursorPosition selectStart;
 	CursorPosition selectEnd;
+
+	CharsRange getLineCharsRange(size_t row);
+	size_t getLineCodepointCount(int row);
+	std::string_view getLineView(int row);
 
 	virtual void drawText(Vector2 textBegin);
 
