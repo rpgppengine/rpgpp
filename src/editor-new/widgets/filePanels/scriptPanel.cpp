@@ -3,13 +3,14 @@
 #include <memory>
 
 #include "commands/textEditCommand.hpp"
+#include "edui/codeEdit.hpp"
 #include "edui/textEdit.hpp"
 #include "raylib.h"
 
 using namespace editor;
 
 ScriptPanel::ScriptPanel() {
-	textEdit = std::make_shared<edui::TextEdit>();
+	textEdit = std::make_shared<edui::CodeEdit>();
 	textEdit->setSize({1, 0}, {1, 0});
 	add(textEdit);
 

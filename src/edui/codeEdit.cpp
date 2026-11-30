@@ -1,7 +1,9 @@
 #include "edui/codeEdit.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <vector>
@@ -9,15 +11,15 @@
 #include "edui/gui.hpp"
 #include "edui/textEdit.hpp"
 #include "raylib.h"
+#include "tree-sitter-lua.h"
 #include "tree_sitter/api.h"
-#include "tree_sitter/tree-sitter-lua.h"
 #include "tree_sitter/ts_tree_cursor.hpp"
 
 using namespace edui;
 
 /// Taken from raylib
 void DrawTextCode(Font font, const char *text, Vector2 position, float fontSize, float spacing,
-				  std::vector<Color> &tint) {
+				  std::vector<Color>::iterator &tint) {
 	float textLineSpacing = 2;
 
 	if (font.texture.id == 0) font = GetFontDefault();	// Security check in case of not valid font
@@ -73,7 +75,8 @@ void CodeEdit::applyTheme(const mINI::INIStructure &struc) {
 
 	if (tsTree.tree != nullptr) {
 		auto node = tsTree.rootNode();
-		traverse(node);
+		auto byteMap = prepareByteMap();
+		traverse(node, byteMap);
 	}
 }
 
@@ -87,57 +90,37 @@ void CodeEdit::setText(const std::string &newText) {
 	tsTree = tsParser.parseString(nullptr, newText);
 
 	auto node = tsTree.rootNode();
-	traverse(node);
+	auto byteMap = prepareByteMap();
+	traverse(node, byteMap);
 }
 
-TSInputEdit CodeEdit::beginTreeEdit(size_t *oldSize) {
-	*oldSize = text.size();
+void CodeEdit::replaceText(size_t startByte, size_t oldEndByte, std::string_view replacement, bool invoke) {
+	TSInputEdit edit;
+	edit.start_byte = startByte;
+	edit.old_end_byte = oldEndByte;
+	edit.new_end_byte = startByte + replacement.size();
 
-	size_t startByte = charPos;
-	TSPoint startPoint = {cursorPos.row, cursorPos.column};
+	edit.start_point = byteToTSPoint(startByte);
+	edit.old_end_point = byteToTSPoint(oldEndByte);
 
-	size_t oldEndByte = charPos;
-	TSPoint oldEndPoint = {cursorPos.row, cursorPos.column};
+	TextEdit::replaceText(startByte, oldEndByte, replacement, invoke);
 
-	if (hasSelection()) {
-		auto range = normalizeSelection();
+	edit.new_end_point = byteToTSPoint(edit.new_end_byte);
 
-		startByte = calcCharPos(range.start.row, range.start.column);
-		startPoint = {range.start.row, range.start.column};
-		oldEndPoint = {range.end.row, range.end.column};
+	if (tsTree.tree != nullptr) {
+		tsTree.edit(&edit);
 	}
 
-	TSInputEdit res;
-	res.start_byte = startByte;
-	res.start_point = startPoint;
-	res.old_end_byte = oldEndByte;
-	res.old_end_point = oldEndPoint;
-	return res;
-}
-
-void CodeEdit::endTreeEdit(TSInputEdit &edit, size_t *oldSize) {
-	size_t newSize = text.size();
-	size_t added = newSize - *oldSize;
-
-	size_t newEndByte = charPos;
-	TSPoint newEndPoint = {cursorPos.row, cursorPos.column};
-
-	edit.new_end_byte = newEndByte;
-	edit.new_end_point = newEndPoint;
-
-	tsTree.edit(&edit);
 	tsTree = tsParser.parseString(&tsTree, text);
 
-	auto &rend = render->as<TextEditRender>();
-	if (newSize > *oldSize) {
-		codepointColors.insert(codepointColors.cend(), added, rend.textColor);
-	}
-
-	auto root = tsTree.rootNode();
-	traverse(root);
+	int count = GetCodepointCount(text.c_str());
+	codepointColors.assign(count, BLUE);
+	auto node = tsTree.rootNode();
+	auto byteMap = prepareByteMap();
+	traverse(node, byteMap);
 }
 
-void CodeEdit::traverse(ts::Node &node) {
+void CodeEdit::traverse(ts::Node &node, std::vector<size_t> &byteMap) {
 	auto &rend = render->as<CodeEditRender>();
 
 	ts::TreeCursor cursor(node);
@@ -146,49 +129,84 @@ void CodeEdit::traverse(ts::Node &node) {
 		do {
 			auto current = cursor.currentNode();
 			if (current.isNamed()) {
+				size_t startCodepoint = byteMap[current.startByte()];
+				size_t endCodepoint = byteMap[current.endByte()];
+
 				auto nodeColor = highlighter.getColor(current.type(), rend.textColor);
-				for (int i = current.startByte(); i < current.endByte(); i++) {
+
+				for (int i = startCodepoint; i < endCodepoint; i++) {
 					codepointColors[i] = nodeColor;
 				}
 
-				traverse(current);
+				traverse(current, byteMap);
 			}
 		} while (cursor.gotoNextSibling());
 	}
 }
 
+TSPoint CodeEdit::byteToTSPoint(size_t byte) {
+	if (byte > text.size()) byte = text.size();
+	if (lineStarts.empty()) return {0, static_cast<uint32_t>(byte)};
+
+	auto rowIt = std::upper_bound(lineStarts.begin(), lineStarts.end(), byte);
+	uint32_t row = rowIt == lineStarts.begin() ? 0 : std::distance(lineStarts.begin(), rowIt) - 1;
+	uint32_t col = byte - lineStarts[row];
+
+	return {row, col};
+}
+
+std::vector<size_t> CodeEdit::prepareByteMap() {
+	std::vector<size_t> byteMap(text.size() + 1, 0);
+	size_t codepointsCount = 0;
+
+	for (size_t i = 0; i < text.size();) {
+		byteMap[i] = codepointsCount;
+		int codepointSize = 0;
+		GetCodepointNext(text.c_str() + i, &codepointSize);
+		for (size_t j = 1; j < codepointSize && (i + j) <= text.size(); j++) {
+			byteMap[i + j] = codepointsCount;
+		}
+		i += codepointSize;
+		codepointsCount++;
+	}
+	byteMap[text.size()] = codepointsCount;
+
+	std::vector<size_t> lineStartCodepoints(lineStarts.size(), 0);
+	for (size_t row = 0; row < lineStarts.size(); ++row) {
+		size_t n = std::min(lineStarts[row], text.size());
+		lineStartCodepoints[row] = byteMap[n];
+	}
+
+	this->lineStartCodepoints = lineStartCodepoints;
+
+	return byteMap;
+}
+
 void CodeEdit::drawText(Vector2 textBegin) {
 	auto &rend = render->as<TextEditRender>();
 
+	if (lineStarts.empty()) return;
+
 	float totalFontSize = rend.fontSize > 0 ? rend.fontSize : Gui::instance->labelFontSize;
 	float spacing = rend.spacing > 0 ? rend.spacing : Gui::instance->fontSpacing;
+	float lineHeight = totalFontSize + 2.0f;
 
-	DrawTextCode(*rend.font, text.c_str(), textBegin, totalFontSize, spacing, codepointColors);
-}
+	int firstLine = scissorY / lineHeight;
+	int visibleLinesCount = scissorContentRect.height / lineHeight;
+	int lastLine = firstLine + visibleLinesCount;
+	if (lastLine >= rowCount) lastLine = rowCount - 1;
 
-void CodeEdit::handleEnterTab(KeyboardKey key) {
-	size_t oldSize = 0;
-	auto edit = beginTreeEdit(&oldSize);
+	for (int row = firstLine; row <= lastLine; row++) {
+		int startByte = lineStarts[row];
+		int endByte = (lineStarts.size() > (row + 1)) ? lineStarts[row + 1] : text.size();
 
-	TextEdit::handleEnterTab(key);
+		int startPoint = lineStartCodepoints[row];
+		int endPoint = (lineStartCodepoints.size() > (row + 1)) ? lineStartCodepoints[row + 1] : text.size();
 
-	endTreeEdit(edit, &oldSize);
-}
+		Vector2 linePos = {textBegin.x, textBegin.y + (row * lineHeight)};
+		std::string lineStr(text.data() + startByte, endByte - startByte);
 
-void CodeEdit::handleSelectionKeys(KeyboardKey key, KeyModifier mod) {
-	size_t oldSize = 0;
-	auto edit = beginTreeEdit(&oldSize);
-
-	TextEdit::handleSelectionKeys(key, mod);
-
-	endTreeEdit(edit, &oldSize);
-}
-
-void CodeEdit::charEntered(int codepoint, std::string_view str) {
-	size_t oldSize = 0;
-	auto edit = beginTreeEdit(&oldSize);
-
-	TextEdit::charEntered(codepoint, str);
-
-	endTreeEdit(edit, &oldSize);
+		auto vecIt = codepointColors.begin() + startPoint;
+		DrawTextCode(*rend.font, lineStr.c_str(), linePos, totalFontSize, spacing, vecIt);
+	}
 }

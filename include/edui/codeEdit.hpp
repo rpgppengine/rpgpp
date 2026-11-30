@@ -23,19 +23,19 @@ struct CodeEdit : public TextEdit {
 
 	void setText(const std::string &newText) override;
 
-	void charEntered(int codepoint, std::string_view str) override;
+	void replaceText(size_t startByte, size_t oldEndByte, std::string_view replacement, bool invoke = true) override;
 
 protected:
 	void drawText(Vector2 textBegin) override;
-	void handleEnterTab(KeyboardKey key) override;
-	void handleSelectionKeys(KeyboardKey key, KeyModifier mod) override;
 
 private:
 	SyntaxHighlighter highlighter;
 	std::vector<Color> codepointColors = {};
-	void traverse(ts::Node &node);
-	TSInputEdit beginTreeEdit(size_t *oldSize);
-	void endTreeEdit(TSInputEdit &edit, size_t *newSize);
+	std::vector<size_t> lineStartCodepoints = {};
+	void traverse(ts::Node &node, std::vector<size_t> &byteMap);
+
+	TSPoint byteToTSPoint(size_t byte);
+	std::vector<size_t> prepareByteMap();
 };
 }  // namespace edui
 

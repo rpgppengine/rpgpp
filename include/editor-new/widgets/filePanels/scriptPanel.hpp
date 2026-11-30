@@ -3,6 +3,7 @@
 
 #include <memory>
 
+#include "edui/codeEdit.hpp"
 #include "edui/textEdit.hpp"
 #include "widgets/filePanels/filePanel.hpp"
 namespace editor {
@@ -14,7 +15,7 @@ public:
 	void saveFile() override;
 
 private:
-	std::shared_ptr<edui::TextEdit> textEdit;
+	std::shared_ptr<edui::CodeEdit> textEdit;
 };
 }  // namespace editor
 

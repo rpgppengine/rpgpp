@@ -16,7 +16,7 @@
 
 using namespace edui;
 
-edui::CharsRange CodepointsToCharsRange(std::string_view str, size_t start, size_t end) {
+edui::CharsRange TextEdit::CodepointsToCharsRange(std::string_view str, size_t start, size_t end) {
 	edui::CharsRange range;
 
 	const char *ptr = str.data();
@@ -170,16 +170,14 @@ void TextEdit::drawText(Vector2 textBegin) {
 
 void TextEdit::leftMouseClicked() {
 	if (!visible) return;
+	if (!mouseIsInRect()) return;
 	if (CheckCollisionPointRec(GetMousePosition(), scissorContentRect)) {
 		setCursorFromMouse();
 		mouseHeld = true;
 	}
 }
 
-void TextEdit::leftMouseReleased() {
-	if (!visible) return;
-	mouseHeld = false;
-}
+void TextEdit::leftMouseReleased() { mouseHeld = false; }
 
 void TextEdit::mouseEntered() {
 	if (!visible) return;
@@ -822,6 +820,7 @@ void TextEdit::scrolled(float mouseWheel) {
 	if (mouseWheel == 0) return;
 
 	float added = (mouseWheel * EDUI_TEXTEDIT_SCROLLSCPEED);
+	added *= TEXTEDIT_SCROLL_MULTIPLIER;
 
 	auto &rend = render->as<TextEditRender>();
 	float totalFontSize = rend.fontSize > 0 ? rend.fontSize : Gui::instance->labelFontSize;

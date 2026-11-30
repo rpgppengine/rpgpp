@@ -5,7 +5,7 @@ if is_plat("switch") then
 	set_arch("arm64")
 end
 
-add_requires("raylib", "nlohmann_json", "luajit", "pugixml", "tree-sitter", "tree-sitter-lua", "tinyfiledialogs")
+add_requires("raylib", "nlohmann_json", "luajit", "pugixml", "tree-sitter", "tinyfiledialogs")
 add_rules("mode.debug", "mode.release")
 set_defaultmode("debug")
 
@@ -63,10 +63,16 @@ set_menu {
 	description = "Build the project's documentation."
 }
 
+target("ts-lua")
+set_kind("static")
+add_includedirs("include/ts_lua/tree_sitter", { public = true })
+add_files("src/ts_lua/*.c")
+
 target("edui")
 set_kind("static")
 set_languages("cxx17")
-add_packages("raylib", "tree-sitter", "tree-sitter-lua", { public = true })
+add_packages("raylib", "tree-sitter", { public = true })
+add_deps("ts-lua")
 add_includedirs("include/", "include/edui/")
 add_files("src/edui/**.cpp")
 
@@ -78,8 +84,8 @@ end
 set_languages("cxx17")
 add_includedirs("include/", "include/editor-new/")
 add_files("src/editor-new/**.cpp")
-add_deps("rpgpp", "edui")
-add_packages("raylib", "nlohmann_json", "luajit", "pugixml", "tree-sitter", "tree-sitter-lua")
+add_packages("tree-sitter", "raylib", "nlohmann_json", "luajit", "pugixml")
+add_deps("rpgpp", "edui", "ts-lua")
 after_build( function (target)
 	os.cp("$(curdir)/resources", "./build/$(plat)/$(arch)/$(mode)/", { async = true })
 	if is_plat("linux", "macosx", "mingw") then

@@ -21,13 +21,6 @@ EmptyPanel::EmptyPanel() : FilePanel() {
 	label->render->as<edui::LabelRender>().horiAlign = edui::HorizontalAlignment::TEXT_MIDDLE;
 	label->render->as<edui::LabelRender>().vertAlign = edui::VerticalAlignment::TEXT_CENTER;
 	add(label);
-
-	auto textEdit = std::make_shared<edui::TextEdit>();
-	textEdit->setSize({0.5, 0}, {0.5, 0});
-	add(textEdit);
-
-	std::string text = LoadFileText("scripts/battle.lua");
-	textEdit->setText(text);
 }
 
 void EmptyPanel::init() { label->setText(sourcePath); }

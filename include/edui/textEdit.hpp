@@ -43,6 +43,8 @@ struct TextEditQuery {
 
 struct TextEditRender : public LabelRender {};
 
+const float TEXTEDIT_SCROLL_MULTIPLIER = 4;
+
 /* A widget which displays multiline text and allows input. Is not meant for handling larger files. */
 struct TextEdit : public Widget {
 	const float EDUI_TEXTEDIT_CURSOR_WIDTH = 4;
@@ -61,7 +63,7 @@ struct TextEdit : public Widget {
 	void scrollToBottom();
 	void setEditable(bool val);
 
-	void replaceText(size_t startByte, size_t oldEndByte, std::string_view replacement, bool invoke = true);
+	virtual void replaceText(size_t startByte, size_t oldEndByte, std::string_view replacement, bool invoke = true);
 	std::string_view getText();
 
 	void update() override;
@@ -108,6 +110,7 @@ protected:
 	CharsRange getLineCharsRange(size_t row);
 	size_t getLineCodepointCount(int row);
 	std::string_view getLineView(int row);
+	edui::CharsRange CodepointsToCharsRange(std::string_view str, size_t start, size_t end);
 
 	virtual void drawText(Vector2 textBegin);
 
@@ -129,7 +132,7 @@ protected:
 	void setOffset();
 
 	void handleArrowKeys(KeyboardKey key);
-	void handleDeletionKeys(KeyboardKey key);
+	virtual void handleDeletionKeys(KeyboardKey key);
 	virtual void handleEnterTab(KeyboardKey key);
 	virtual void handleSelectionKeys(KeyboardKey key, KeyModifier mod);
 };
