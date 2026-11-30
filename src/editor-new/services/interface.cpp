@@ -99,7 +99,7 @@ void Interface::handleKeybinds(KeyboardKey key, edui::KeyModifier mod) {
 		if (key == KEY_Z) {
 			getViewerPanel()->getCurrent()->undo();
 		}
-		if (key == KEY_X) {
+		if (key == KEY_Y) {
 			getViewerPanel()->getCurrent()->redo();
 		}
 	}

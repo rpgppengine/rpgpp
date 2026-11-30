@@ -45,9 +45,8 @@ void FilePanel::saveFile() {
 	}
 }
 
-void FilePanel::exec(std::unique_ptr<Command> cmd) {
-	history.exec(std::move(cmd));
+void FilePanel::exec(std::unique_ptr<Command> cmd, bool exec) {
+	history.exec(std::move(cmd), exec);
 	dirty.invoke(true);
-	//	resource->loadFile();
 	refresh();
 }

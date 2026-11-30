@@ -33,6 +33,7 @@ enum ResourceType {
 
 struct ResourceFactory {
 	RPGPP_RESOURCE typeId;
+	bool textFileMode = false;
 	std::function<std::unique_ptr<Resource>(std::string)> instantiate;
 	std::function<void(std::filesystem::path, std::unique_ptr<Resource> &)> load;
 	std::function<void(std::filesystem::path, std::unique_ptr<Resource> &)> save;
@@ -51,10 +52,11 @@ public:
 	size_t totalResourceCount(const std::filesystem::path &base);
 
 	template <typename T, typename TPanel>
-	void addT(const std::string &title, RPGPP_RESOURCE typeId) {
+	void addT(const std::string &title, RPGPP_RESOURCE typeId, bool asTextFile = false) {
 		if (std::is_base_of_v<Resource, T> && std::is_base_of_v<FilePanel, TPanel>) {
 			ResourceFactory data;
 			data.typeId = typeId;
+			data.textFileMode = asTextFile;
 			data.instantiate = [](std::string) {
 				std::unique_ptr<Resource> ptr = std::make_unique<T>();
 				return std::move(ptr);
@@ -63,37 +65,45 @@ public:
 				std::shared_ptr<FilePanel> ptr = std::make_unique<TPanel>();
 				return ptr;
 			};
-			data.load = [](std::filesystem::path fpath, std::unique_ptr<Resource> &out) {
-				std::ifstream stream(fpath);
 
-				out = std::make_unique<T>();
-				T &res = out->as<T>();
-				cereal::JSONInputArchive ar(stream);
-				ar(res);
-			};
-			data.save = [](std::filesystem::path fpath, std::unique_ptr<Resource> &ptr) {
-				std::ofstream stream(fpath);
+			if (!asTextFile) {
+				data.load = [](std::filesystem::path fpath, std::unique_ptr<Resource> &out) {
+					std::ifstream stream(fpath);
 
-				ptr->beforeSave();
-				T &res = ptr->as<T>();
-				cereal::JSONOutputArchive ar(stream);
-				ar(res);
-			};
-			data.saveBin = [](std::filesystem::path fpath) {
-				std::shared_ptr<Resource> resource = std::make_shared<T>();
-				resource->beforeSave();
+					out = std::make_unique<T>();
+					T &res = out->as<T>();
+					cereal::JSONInputArchive ar(stream);
+					ar(res);
+				};
+				data.save = [](std::filesystem::path fpath, std::unique_ptr<Resource> &ptr) {
+					std::ofstream stream(fpath);
 
-				std::ifstream stream(fpath);
-				T &res = resource->as<T>();
-				cereal::JSONInputArchive ar(stream);
-				ar(res);
+					ptr->beforeSave();
+					T &res = ptr->as<T>();
+					cereal::JSONOutputArchive ar(stream);
+					ar(res);
+				};
+				data.saveBin = [](std::filesystem::path fpath) {
+					std::shared_ptr<Resource> resource = std::make_shared<T>();
+					resource->beforeSave();
 
-				std::stringstream str;
-				cereal::PortableBinaryOutputArchive binAr(str);
-				binAr(res);
-				std::string final = str.str();
-				return final;
-			};
+					std::ifstream stream(fpath);
+					T &res = resource->as<T>();
+					cereal::JSONInputArchive ar(stream);
+					ar(res);
+
+					std::stringstream str;
+					cereal::PortableBinaryOutputArchive binAr(str);
+					binAr(res);
+					std::string final = str.str();
+					return final;
+				};
+			} else {
+				data.load = [](std::filesystem::path fpath, std::unique_ptr<Resource> &out) {
+					out = std::make_unique<T>();
+				};
+			}
+
 			factories[title] = data;
 		}
 	}

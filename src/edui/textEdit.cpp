@@ -1,5 +1,6 @@
 #include "edui/textEdit.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
@@ -168,15 +169,20 @@ void TextEdit::drawText(Vector2 textBegin) {
 }
 
 void TextEdit::leftMouseClicked() {
+	if (!visible) return;
 	if (CheckCollisionPointRec(GetMousePosition(), scissorContentRect)) {
 		setCursorFromMouse();
 		mouseHeld = true;
 	}
 }
 
-void TextEdit::leftMouseReleased() { mouseHeld = false; }
+void TextEdit::leftMouseReleased() {
+	if (!visible) return;
+	mouseHeld = false;
+}
 
 void TextEdit::mouseEntered() {
+	if (!visible) return;
 	if (overflownY) {
 		auto checkRect = scissorContentRect;
 		checkRect.x -= render->padding;
@@ -216,6 +222,38 @@ void TextEdit::drawCursor() {
 	auto &rend = render->as<TextEditRender>();
 	DrawRectangleRec(cursorRect, rend.borderColor);
 }
+
+void TextEdit::replaceText(size_t startByte, size_t oldEndByte, std::string_view replacement, bool invoke) {
+	if (startByte < 0) startByte = 0;
+	if (oldEndByte > text.size()) oldEndByte = text.size();
+	if (startByte > text.size()) startByte = text.size();
+
+	TextEditQuery edit;
+	edit.startByte = startByte;
+	edit.oldEndByte = oldEndByte;
+	edit.replacement = std::string(replacement);
+	edit.removedText = text.substr(startByte, oldEndByte - startByte);
+	edit.beforeCursor = cursorPos;
+	edit.beforeChar = charPos;
+
+	size_t newEndByte = startByte + replacement.size();
+	text.replace(startByte, oldEndByte - startByte, replacement);
+	reloadLines();
+
+	edit.afterChar = newEndByte;
+	edit.beforeCursor = getPositionFromByte(newEndByte);
+
+	charPos = newEndByte;
+	cursorPos = edit.beforeCursor;
+	resetSelection();
+	setCursorRect();
+
+	if (invoke) {
+		onTextEdit.invoke(edit, edit);
+	}
+}
+
+std::string_view TextEdit::getText() { return text; }
 
 CharsRange TextEdit::getLineCharsRange(size_t row) {
 	if (lineStarts.empty() || row >= rowCount) return {0, 0};
@@ -307,6 +345,26 @@ CursorPosition TextEdit::getPositionFromMouse() {
 	cursorPos.column = col;
 
 	return cursorPos;
+}
+
+CursorPosition TextEdit::getPositionFromByte(size_t byte) {
+	auto rowIt = std::upper_bound(lineStarts.begin(), lineStarts.end(), byte);
+	size_t row = (rowIt == lineStarts.begin()) ? 0 : std::distance(lineStarts.begin(), rowIt) - 1;
+
+	size_t startByte = lineStarts[row];
+	char *lineBegin = text.data() + startByte;
+	char *lineEnd = text.data() + byte;
+
+	int col = 0;
+	while (lineBegin < lineEnd) {
+		int codepointSize = 0;
+		GetCodepoint(lineBegin, &codepointSize);
+
+		col++;
+		lineBegin += codepointSize;
+	}
+
+	return {static_cast<uint16_t>(row), static_cast<uint16_t>(col)};
 }
 
 void TextEdit::setCursorRect() {
@@ -464,7 +522,7 @@ void TextEdit::drawSelection() {
 
 void TextEdit::resetSelection() { selectStart = selectEnd; }
 
-void TextEdit::eraseSelection() {
+void TextEdit::replaceSelection(std::string_view str) {
 	auto selectNormalized = normalizeSelection();
 
 	size_t selectStartByte = calcCharPos(selectNormalized.start.row, selectNormalized.start.column);
@@ -473,11 +531,8 @@ void TextEdit::eraseSelection() {
 	charPos = selectStartByte;
 	cursorPos = selectNormalized.start;
 
-	text = text.erase(selectStartByte, selectEndByte - selectStartByte);
-
-	reloadLines();
+	replaceText(selectStartByte, selectEndByte, str);
 	setCursorRect();
-
 	resetSelection();
 }
 
@@ -611,41 +666,28 @@ void TextEdit::handleDeletionKeys(KeyboardKey key) {
 	if (key == KEY_BACKSPACE) {
 		if (charPos > 0) {
 			if (hasSelection()) {
-				eraseSelection();
+				replaceSelection("");
 				return;
 			}
 
 			int size = 0;
 			char *ptr = text.data() + charPos;
 			GetCodepointPrevious(ptr, &size);
-
-			charPos -= size;
-			cursorPos.column--;
-
-			if (text.at(charPos) == '\n') {
-				cursorPos.row--;
-				cursorPos.column = getLineCodepointCount(cursorPos.row);
-			}
-
-			text = text.erase(charPos, size);
-			reloadLines();
-			setCursorRect();
+			replaceText(charPos - size, charPos, "");
 		}
 	}
 
 	if (key == KEY_DELETE) {
 		if (charPos > 0) {
 			if (hasSelection()) {
-				eraseSelection();
+				replaceSelection("");
 				return;
 			}
 
 			int size = 0;
 			char *ptr = text.data() + charPos;
 			GetCodepoint(ptr, &size);
-
-			text = text.erase(charPos, size);
-			reloadLines();
+			replaceText(charPos, charPos + size, "");
 		}
 	}
 }
@@ -654,34 +696,22 @@ void TextEdit::handleEnterTab(KeyboardKey key) {
 	if (key == KEY_ENTER) {
 		if (!editable) return;
 		if (hasSelection()) {
-			eraseSelection();
+			replaceSelection("\n");
+		} else {
+			int size = 0;
+			char *ptr = text.data() + charPos;
+			GetCodepoint(ptr, &size);
+			replaceText(charPos, charPos, "\n");
 		}
-
-		int size = 0;
-		char *ptr = text.data() + charPos;
-		GetCodepoint(ptr, &size);
-		text.insert(text.begin() + charPos, '\n');
-
-		cursorPos.row++;
-		cursorPos.column = 0;
-		charPos++;
-
-		reloadLines();
-		setCursorRect();
 	}
 
 	if (key == KEY_TAB) {
 		if (!editable) return;
 		if (hasSelection()) {
-			eraseSelection();
+			replaceSelection("\t");
+		} else {
+			replaceText(charPos, charPos, "\t");
 		}
-
-		text.insert(text.begin() + charPos, '\t');
-		cursorPos.column++;
-		charPos++;
-
-		reloadLines();
-		setCursorRect();
 	}
 }
 
@@ -702,33 +732,31 @@ void TextEdit::handleSelectionKeys(KeyboardKey key, KeyModifier mod) {
 		if (!editable) return;
 		if (GetClipboardText() == NULL) return;
 
-		if (hasSelection()) {
-			eraseSelection();
-		}
-
 		std::string clipboard = GetClipboardText();
-		text = text.insert(charPos, clipboard);
 
-		auto oldCharPos = charPos;
-		charPos += clipboard.size();
+		if (hasSelection()) {
+			replaceSelection(clipboard);
+		} else {
+			replaceText(charPos, charPos, clipboard);
 
-		for (size_t i = oldCharPos; i < charPos; i++) {
-			cursorPos.column++;
-			if (text.at(i) == '\n') {
-				cursorPos.column = 0;
-				cursorPos.row++;
+			auto oldCharPos = charPos;
+			charPos += clipboard.size();
+
+			for (size_t i = oldCharPos; i < charPos; i++) {
+				cursorPos.column++;
+				if (text.at(i) == '\n') {
+					cursorPos.column = 0;
+					cursorPos.row++;
+				}
 			}
 		}
-
-		reloadLines();
-		setCursorRect();
 	}
 	if (key == KEY_X && mod.ctrl) {
 		if (!editable) return;
 		if (hasSelection()) {
 			SetClipboardText(selectionText.c_str());
 
-			eraseSelection();
+			replaceSelection("");
 		}
 	}
 	if (key == KEY_A && mod.ctrl) {
@@ -737,7 +765,6 @@ void TextEdit::handleSelectionKeys(KeyboardKey key, KeyModifier mod) {
 
 		selectEnd.row = rowCount - 1;
 		selectEnd.column = getLineCodepointCount(rowCount - 1);
-		// selectEnd.column = GetCodepointCount(lines[rowCount - 1]);
 
 		cursorPos = selectEnd;
 		setCursorRect();
@@ -746,6 +773,7 @@ void TextEdit::handleSelectionKeys(KeyboardKey key, KeyModifier mod) {
 }
 
 void TextEdit::keyPressed(KeyboardKey key, KeyModifier mod, bool held) {
+	if (!visible) return;
 	if (!held) {
 		// home
 		if (key == KEY_HOME || (key == KEY_KP_7 && mod.numlock)) {
@@ -779,31 +807,17 @@ void TextEdit::charEntered(int codepoint, std::string_view str) {
 	if (!editable) return;
 
 	if (hasSelection()) {
-		eraseSelection();
+		replaceSelection(str);
+	} else {
+		replaceText(charPos, charPos, str);
+		setOffset();
 	}
-
-	for (int i = 0; i < str.size(); i++) {
-		text.insert(text.begin() + charPos + i, str.at(i));
-	}
-
-	reloadLines();
-
-	charPos += str.size();
-	cursorPos.column++;
-
-	auto &rend = render->as<TextEditRender>();
-	float totalFontSize = rend.fontSize > 0 ? rend.fontSize : Gui::instance->labelFontSize;
-	float spacing = rend.spacing > 0 ? rend.spacing : Gui::instance->fontSpacing;
-
-	Vector2 measure = MeasureTextEx(*rend.font, str.data(), totalFontSize, spacing);
-	cursorRect.x += measure.x;
-
-	setOffset();
 
 	Widget::charEntered(codepoint, str);
 }
 
 void TextEdit::scrolled(float mouseWheel) {
+	if (!visible) return;
 	if (!overflownY) return;
 	if (mouseWheel == 0) return;
 

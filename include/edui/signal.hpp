@@ -26,6 +26,7 @@ struct Signal {
 		for (auto &func : funcs) {
 			func = nullptr;
 		}
+		size = 0;
 	}
 
 	void invoke() {
@@ -57,6 +58,7 @@ struct SignalT {
 		for (auto &func : funcs) {
 			func = nullptr;
 		}
+		size = 0;
 	}
 
 	void invoke(T a) {
@@ -88,6 +90,7 @@ struct SignalT2 {
 		for (auto &func : funcs) {
 			func = nullptr;
 		}
+		size = 0;
 	}
 
 	void invoke(T a, T2 b) {

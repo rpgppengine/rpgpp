@@ -15,8 +15,10 @@
 #include "resource.hpp"
 #include "room.hpp"
 #include "tileset.hpp"
+#include "utils/scriptResource.hpp"
 #include "widgets/filePanels/actorPanel.hpp"
 #include "widgets/filePanels/emptyPanel.hpp"
+#include "widgets/filePanels/scriptPanel.hpp"
 #include "widgets/filePanels/tileSetPanel.hpp"
 
 using namespace editor;
@@ -47,6 +49,7 @@ void ResourceTypeManager::addDefaults() {
 	addT<Prop, EmptyPanel>("Prop", RPGPP_RESOURCE_PROP);
 	addT<Dialogue, EmptyPanel>("Dialogue", RPGPP_RESOURCE_DIALOGUE);
 	addT<InterfaceView, EmptyPanel>("UI View", RPGPP_RESOURCE_UI);
+	addT<ScriptResource, ScriptPanel>("Script", RPGPP_RESOURCE_SCRIPT, true);
 }
 
 const std::vector<edui::FileCategory> &ResourceTypeManager::getCategories() { return types; }

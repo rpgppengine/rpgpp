@@ -12,6 +12,7 @@
 #include "edui/verticalScrollbar.hpp"
 #include "edui/widget.hpp"
 #include "raylib.h"
+#include "signal.hpp"
 
 namespace edui {
 struct CursorPosition {
@@ -29,6 +30,17 @@ struct PosRange {
 	CursorPosition end;
 };
 
+struct TextEditQuery {
+	size_t startByte;
+	size_t oldEndByte;
+	std::string replacement;
+	std::string removedText;
+	CursorPosition beforeCursor = {0, 0};
+	CursorPosition afterCursor = {0, 0};
+	size_t beforeChar = 0;
+	size_t afterChar = 0;
+};
+
 struct TextEditRender : public LabelRender {};
 
 /* A widget which displays multiline text and allows input. Is not meant for handling larger files. */
@@ -36,6 +48,8 @@ struct TextEdit : public Widget {
 	const float EDUI_TEXTEDIT_CURSOR_WIDTH = 4;
 	const short EDUI_TEXTEDIT_DEBOUNCE = 5;
 	const float EDUI_TEXTEDIT_SCROLLSCPEED = 8;
+
+	SignalT2<TextEditQuery, TextEditQuery> onTextEdit;
 
 	std::shared_ptr<edui::VerticalScrollbar> scrollbar;
 
@@ -46,6 +60,9 @@ struct TextEdit : public Widget {
 	virtual void setText(const std::string &newText);
 	void scrollToBottom();
 	void setEditable(bool val);
+
+	void replaceText(size_t startByte, size_t oldEndByte, std::string_view replacement, bool invoke = true);
+	std::string_view getText();
 
 	void update() override;
 	void draw() override;
@@ -97,6 +114,7 @@ protected:
 	void drawCursor();
 	void setCursorFromMouse();
 	CursorPosition getPositionFromMouse();
+	CursorPosition getPositionFromByte(size_t byte);
 	size_t calcCharPos(size_t row, size_t col);
 	void setCursorRect();
 	void reloadLines();
@@ -107,7 +125,7 @@ protected:
 	void drawSelectionLine(PosRange range);
 	void drawSelection();
 	void resetSelection();
-	void eraseSelection();
+	void replaceSelection(std::string_view str);
 	void setOffset();
 
 	void handleArrowKeys(KeyboardKey key);

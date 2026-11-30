@@ -9,7 +9,7 @@ namespace editor {
 class CommandHistory {
 public:
 	CommandHistory();
-	void exec(std::unique_ptr<Command> command);
+	void exec(std::unique_ptr<Command> command, bool execute = true);
 	void undo();
 	void redo();
 

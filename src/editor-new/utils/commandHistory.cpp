@@ -4,8 +4,8 @@ using namespace editor;
 
 CommandHistory::CommandHistory() {}
 
-void CommandHistory::exec(std::unique_ptr<Command> command) {
-	command->execute();
+void CommandHistory::exec(std::unique_ptr<Command> command, bool execute) {
+	if (execute) command->execute();
 	vec.push_back(std::move(command));
 }
 

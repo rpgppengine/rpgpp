@@ -23,14 +23,14 @@ public:
 	CommandHistory &getHistory();
 	void undo();
 	void redo();
-	void saveFile();
+	virtual void saveFile();
 
 protected:
 	std::filesystem::path sourcePath;
 	std::unique_ptr<Resource> resource;
 	CommandHistory history;
 
-	void exec(std::unique_ptr<Command> cmd);
+	void exec(std::unique_ptr<Command> cmd, bool exec = true);
 };
 }  // namespace editor
 

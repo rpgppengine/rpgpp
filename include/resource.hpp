@@ -5,6 +5,7 @@
 class Resource {
 public:
 	int typeId = 0;
+	std::string fullFilePath;
 
 	Resource(int typeId) { this->typeId = typeId; }
 
@@ -27,7 +28,8 @@ enum RPGPP_RESOURCE {
 	RPGPP_RESOURCE_PROP,
 	RPGPP_RESOURCE_INTERACTABLE,
 	RPGPP_RESOURCE_UI,
-	RPGPP_RESOURCE_DIALOGUE
+	RPGPP_RESOURCE_DIALOGUE,
+	RPGPP_RESOURCE_SCRIPT
 };
 
 #endif

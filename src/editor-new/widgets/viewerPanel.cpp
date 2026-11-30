@@ -36,12 +36,17 @@ void ViewerPanel::openFile(const std::string &fullPath) {
 	types.getTypeTitleByExtension(GetFileExtension(fullPath.c_str()), &typeTitle);
 
 	if (types.hasFactory(typeTitle)) {
+		auto contentRect = content->getPaddingRect();
+
 		auto &factory = types.getFactory(typeTitle);
 		auto &category = types.getCategory(typeTitle);
 
 		std::unique_ptr<Resource> ptr;
 		factory.load(fullPath, ptr);
-		ptr->loadFile();
+		if (!factory.textFileMode) {
+			ptr->loadFile();
+		}
+		ptr->fullFilePath = fullPath;
 
 		std::string fileName = GetFileName(fullPath.c_str());
 		auto fileContent = tabsBar->addItem(fileName, category.iconId);
@@ -52,6 +57,7 @@ void ViewerPanel::openFile(const std::string &fullPath) {
 		panel->referId = 1;
 		panel->setSize({1, 0}, {1, 0});
 		fileContent->add(panel);
+		panel->calcRect(contentRect);
 
 		panel->setSourcePath(fullPath);
 		panel->setResource(std::move(ptr));
