@@ -85,14 +85,14 @@ void Container::drawChildren() {
 	}
 }
 
-void Container::add(std::shared_ptr<Widget> widget) {
+void Container::add(std::shared_ptr<Widget> widget, int layerId) {
 	if (widget->isContainer) {
 		widget->as<Container>().gui = this->gui;
 		widget->as<Container>().setLayerId(layerId);
 	}
 
 	widget->render->font = &gui->font;
-	widget->layerId = layerId;
+	widget->layerId = this->layerId + layerId;
 	widgets.push_back(widget);
 	widget->applyTheme(Gui::instance->themeStruct);
 	widget->unfocused();
@@ -101,7 +101,7 @@ void Container::add(std::shared_ptr<Widget> widget) {
 
 void Container::notifyChildren(Gui *gui) {
 	for (auto &widget : widgets) {
-		if (widget->mouseIsInRect() && mouseIsInContent()) {
+		if (widget->mouseIsInRect() && mouseIsInContent() && widget->visible) {
 			if (!widget->isContainer) {
 				gui->notifyChild(&widget);
 			} else {

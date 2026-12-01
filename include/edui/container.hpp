@@ -35,7 +35,7 @@ struct Container : public Widget {
 	virtual void draw() override;
 
 	/* Add a child widget. */
-	virtual void add(std::shared_ptr<Widget> widget);
+	virtual void add(std::shared_ptr<Widget> widget, int layerId = 0);
 
 	virtual void updateContentRect();
 

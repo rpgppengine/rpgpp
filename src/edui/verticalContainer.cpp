@@ -49,7 +49,7 @@ void VerticalContainer::draw() {
 	}
 }
 
-void VerticalContainer::add(std::shared_ptr<Widget> widget) {
+void VerticalContainer::add(std::shared_ptr<Widget> widget, int layerId) {
 	auto &rend = render->as<VerticalContainerRender>();
 
 	int count = widgets.size();
@@ -67,7 +67,7 @@ void VerticalContainer::add(std::shared_ptr<Widget> widget) {
 
 	this->scissorRect.height = ((rend.padding * 2) + res + widgetHeight);
 
-	ScrollableContainer::add(widget);
+	ScrollableContainer::add(widget, layerId);
 }
 
 void VerticalContainer::updateContentRect() {

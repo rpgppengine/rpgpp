@@ -52,7 +52,7 @@ void HorizontalContainer::draw() {
 	}
 }
 
-void HorizontalContainer::add(std::shared_ptr<Widget> widget) {
+void HorizontalContainer::add(std::shared_ptr<Widget> widget, int layerId) {
 	auto &rend = render->as<HorizontalContainerRender>();
 
 	int count = widgets.size();
@@ -74,7 +74,7 @@ void HorizontalContainer::add(std::shared_ptr<Widget> widget) {
 
 	this->scissorRect.width = ((rend.padding * 2) + res + widgetWidth);
 
-	ScrollableContainer::add(widget);
+	ScrollableContainer::add(widget, layerId);
 
 	updateWidgets();
 }

@@ -6,6 +6,7 @@
 #include "edui/codeEdit.hpp"
 #include "edui/textEdit.hpp"
 #include "widgets/filePanels/filePanel.hpp"
+#include "widgets/windows/textFindWindow.hpp"
 namespace editor {
 class ScriptPanel : public FilePanel {
 public:
@@ -16,6 +17,9 @@ public:
 
 private:
 	std::shared_ptr<edui::CodeEdit> textEdit;
+	std::shared_ptr<TextFindWindow> window;
+
+	void openWindow();
 };
 }  // namespace editor
 

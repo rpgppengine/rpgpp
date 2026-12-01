@@ -1,6 +1,7 @@
 #include "edui/textEdit.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
@@ -85,6 +86,17 @@ void TextEdit::applyTheme(const mINI::INIStructure &struc) {
 	scrollbar->unfocused();
 }
 
+void TextEdit::onAdded() {
+	auto &rend = render->as<TextEditRender>();
+
+	float totalFontSize = rend.fontSize > 0 ? rend.fontSize : Gui::instance->labelFontSize;
+	float spacing = rend.spacing > 0 ? rend.spacing : Gui::instance->fontSpacing;
+
+	Vector2 measure = MeasureTextEx(*rend.font, "0", totalFontSize, spacing);
+	const int widthMultiplier = 5;
+	this->lineNumWidth = measure.x * widthMultiplier;
+}
+
 void TextEdit::setText(const std::string &newText) {
 	this->text = newText;
 	reloadLines();
@@ -97,6 +109,40 @@ void TextEdit::scrollToBottom() {
 }
 
 void TextEdit::setEditable(bool val) { this->editable = val; }
+
+void TextEdit::showLineNumbers() { lineNumbers = true; }
+
+bool TextEdit::findFrom(size_t n, std::string_view str) {
+	size_t newCharPos = text.find(str, n);
+	if (newCharPos == text.npos) {
+		return false;
+	}
+
+	charPos = newCharPos + str.size();
+	cursorPos = getPositionFromByte(charPos);
+	setCursorRect();
+	setOffset();
+	fixScroll();
+
+	return true;
+}
+
+bool TextEdit::findFromLast(size_t n, std::string_view str) {
+	size_t newCharPos = text.rfind(str, n - str.size());
+	if (newCharPos == text.npos) {
+		return false;
+	}
+
+	charPos = newCharPos + str.size();
+	cursorPos = getPositionFromByte(charPos);
+	setCursorRect();
+	setOffset();
+	fixScroll();
+
+	return true;
+}
+
+size_t TextEdit::getCharPos() { return charPos; }
 
 void TextEdit::update() {
 	if (debounce > 0) {
@@ -123,6 +169,14 @@ void TextEdit::draw() {
 	if (overflownY) {
 		scissorContentRect.width -= EDUI_DEFAULT_HEIGHT;
 	}
+
+	if (lineNumbers) {
+		float totalWidth = (lineNumWidth * 1.5f);
+		Vector2 pointA = {rect.x + totalWidth, rect.y};
+		Vector2 pointB = {rect.x + totalWidth, rect.y + rect.height};
+		DrawLineV(pointA, pointB, rend.secondaryColor);
+	}
+
 	Vector2 textBegin = {rect.x + rend.padding - scissorX, rect.y + rend.padding - scissorY};
 	BeginScissorMode(scissorContentRect.x, scissorContentRect.y, scissorContentRect.width, scissorContentRect.height);
 
@@ -148,6 +202,10 @@ void TextEdit::drawText(Vector2 textBegin) {
 	auto &rend = render->as<TextEditRender>();
 
 	if (lineStarts.empty()) return;
+
+	if (lineNumbers) {
+		textBegin.x += lineNumWidth;
+	}
 
 	float totalFontSize = rend.fontSize > 0 ? rend.fontSize : Gui::instance->labelFontSize;
 	float spacing = rend.spacing > 0 ? rend.spacing : Gui::instance->fontSpacing;
@@ -253,6 +311,15 @@ void TextEdit::replaceText(size_t startByte, size_t oldEndByte, std::string_view
 
 std::string_view TextEdit::getText() { return text; }
 
+Vector2 TextEdit::getTextBeginPos() {
+	Vector2 pos = {scissorContentRect.x, scissorContentRect.y};
+	if (lineNumbers) {
+		auto &rend = render->as<TextEditRender>();
+		pos.x += std::floor(lineNumWidth * 1.5f) + rend.padding;
+	}
+	return pos;
+}
+
 CharsRange TextEdit::getLineCharsRange(size_t row) {
 	if (lineStarts.empty() || row >= rowCount) return {0, 0};
 
@@ -305,7 +372,7 @@ CursorPosition TextEdit::getPositionFromMouse() {
 	float spacing = rend.spacing > 0 ? rend.spacing : Gui::instance->fontSpacing;
 
 	Vector2 mousePos = GetMousePosition();
-	mousePos = Vector2Subtract(mousePos, {rect.x + rend.padding, rect.y + rend.padding});
+	mousePos = Vector2Subtract(mousePos, getTextBeginPos());
 
 	if (mousePos.x < 0 || mousePos.y < 0) return CursorPosition{0, 0};
 
@@ -383,8 +450,8 @@ void TextEdit::setCursorRect() {
 	float textBegin = -(firstLine * lineHeight);
 	std::string prefix(lineView.substr(0, range.end));
 	Vector2 subMeasure = MeasureTextEx(*rend.font, prefix.c_str(), totalFontSize, spacing);
-	cursorRect.x = rect.x + rend.padding + subMeasure.x - scissorX;
-	cursorRect.y = rect.y + rend.padding + (lineHeight * cursorPos.row) - scissorY;
+	cursorRect.x = getTextBeginPos().x + subMeasure.x - scissorX;
+	cursorRect.y = getTextBeginPos().y + (lineHeight * cursorPos.row) - scissorY;
 	cursorRect.height = totalFontSize;
 
 	setOffset();
@@ -488,9 +555,9 @@ void TextEdit::drawSelectionLine(PosRange range) {
 	std::string subB(lineView.substr(bytes.start, bytes.end - bytes.start));
 	Vector2 measureB = MeasureTextEx(*rend.font, subB.c_str(), totalFontSize, spacing);
 
-	Rectangle selectionRect = {(rect.x + rend.padding + measureA.x - scissorX),
-							   (rect.y + rend.padding + ((totalFontSize + 2) * range.start.row) - scissorY),
-							   (measureB.x), (totalFontSize + 2)};
+	Rectangle selectionRect = {(getTextBeginPos().x + measureA.x - scissorX),
+							   (getTextBeginPos().y + ((totalFontSize + 2) * range.start.row) - scissorY), (measureB.x),
+							   (totalFontSize + 2)};
 	DrawRectangleRec(selectionRect, Fade(GRAY, 0.5f));
 }
 
@@ -705,10 +772,15 @@ void TextEdit::handleEnterTab(KeyboardKey key) {
 
 	if (key == KEY_TAB) {
 		if (!editable) return;
+
+		char tab[4];
+		for (int i = 0; i < 4; i++) {
+			tab[i] = ' ';
+		}
 		if (hasSelection()) {
-			replaceSelection("\t");
+			replaceSelection(tab);
 		} else {
-			replaceText(charPos, charPos, "\t");
+			replaceText(charPos, charPos, tab);
 		}
 	}
 }
@@ -788,6 +860,8 @@ void TextEdit::keyPressed(KeyboardKey key, KeyModifier mod, bool held) {
 		}
 
 		handleSelectionKeys(key, mod);
+
+		onKeyPress.invoke(key, mod);
 	}
 
 	bool val = !held || debounce == 0;

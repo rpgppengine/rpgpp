@@ -145,6 +145,9 @@ void TextBox::focused() {
 	if (rend.font == nullptr) return;
 
 	int calcCursor = this->calcCursor();
+	if (text.empty()) {
+		calcCursor = 0;
+	}
 	if (calcCursor == -1 && !text.empty()) {
 		return;
 	}
@@ -219,6 +222,8 @@ void TextBox::calcCursorRect() {
 	std::string subStr = TextSubtext(text.c_str(), 0, cursorIndex);
 	auto measure = MeasureTextEx(*rend.font, subStr.c_str(), totalFontSize, spacing);
 	cursorRect = {measure.x - scroll + paddingRect.x, paddingRect.y, CursorWidth, paddingRect.height};
+	cursorRect.height = fabs(cursorRect.height);
+	cursorRect.width = fabs(cursorRect.width);
 
 	if (cursorRect.x + cursorRect.width > paddingRect.x + paddingRect.width) {
 		float diff = (cursorRect.x + cursorRect.width) - (paddingRect.x + paddingRect.width);

@@ -52,16 +52,22 @@ struct TextEdit : public Widget {
 	const float EDUI_TEXTEDIT_SCROLLSCPEED = 8;
 
 	SignalT2<TextEditQuery, TextEditQuery> onTextEdit;
+	SignalT2<KeyboardKey, KeyModifier> onKeyPress;
 
 	std::shared_ptr<edui::VerticalScrollbar> scrollbar;
 
 	TextEdit();
 	~TextEdit();
 	void applyTheme(const mINI::INIStructure &struc) override;
+	void onAdded() override;
 
 	virtual void setText(const std::string &newText);
 	void scrollToBottom();
 	void setEditable(bool val);
+	void showLineNumbers();
+	bool findFrom(size_t n, std::string_view str);
+	bool findFromLast(size_t n, std::string_view str);
+	size_t getCharPos();
 
 	virtual void replaceText(size_t startByte, size_t oldEndByte, std::string_view replacement, bool invoke = true);
 	std::string_view getText();
@@ -95,6 +101,9 @@ protected:
 	float scrollMax = 0.0f;
 	bool overflownY = false;
 
+	bool lineNumbers = false;
+	float lineNumWidth = 0;
+
 	std::string text = "";
 	int rowCount = 0;
 	std::vector<size_t> lineStarts;
@@ -107,6 +116,7 @@ protected:
 	CursorPosition selectStart;
 	CursorPosition selectEnd;
 
+	Vector2 getTextBeginPos();
 	CharsRange getLineCharsRange(size_t row);
 	size_t getLineCodepointCount(int row);
 	std::string_view getLineView(int row);

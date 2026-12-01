@@ -276,7 +276,7 @@ void Gui::notifyChild(std::shared_ptr<Widget> *widget) {
 
 void Gui::focusWidget(std::shared_ptr<Widget> widget) {
 	if (widget->focusable) {
-		widget->leftMouseClicked();
+		// widget->leftMouseClicked();
 
 		if (!current.expired()) {
 			current.lock()->unfocused();

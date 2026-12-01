@@ -29,7 +29,7 @@ struct VerticalContainer : public ScrollableContainer {
 	void update() override;
 	void draw() override;
 
-	void add(std::shared_ptr<Widget> widget) override;
+	void add(std::shared_ptr<Widget> widget, int layerId = 0) override;
 
 	void scrolled(float mouseWheel) override;
 

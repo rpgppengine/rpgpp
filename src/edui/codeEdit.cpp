@@ -1,6 +1,7 @@
 #include "edui/codeEdit.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
@@ -187,6 +188,11 @@ void CodeEdit::drawText(Vector2 textBegin) {
 
 	if (lineStarts.empty()) return;
 
+	Vector2 old = textBegin;
+	if (lineNumbers) {
+		textBegin.x += std::floor(lineNumWidth * 1.5f) + rend.padding;
+	}
+
 	float totalFontSize = rend.fontSize > 0 ? rend.fontSize : Gui::instance->labelFontSize;
 	float spacing = rend.spacing > 0 ? rend.spacing : Gui::instance->fontSpacing;
 	float lineHeight = totalFontSize + 2.0f;
@@ -208,5 +214,12 @@ void CodeEdit::drawText(Vector2 textBegin) {
 
 		auto vecIt = codepointColors.begin() + startPoint;
 		DrawTextCode(*rend.font, lineStr.c_str(), linePos, totalFontSize, spacing, vecIt);
+
+		if (lineNumbers) {
+			auto numText = TextFormat("%i", row + 1);
+			Vector2 measure = MeasureTextEx(*rend.font, numText, totalFontSize, spacing);
+			Vector2 numPos = {old.x + (lineNumWidth - measure.x), old.y + (row * lineHeight)};
+			DrawTextEx(*rend.font, numText, numPos, totalFontSize, spacing, rend.borderColor);
+		}
 	}
 }
