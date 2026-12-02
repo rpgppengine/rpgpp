@@ -95,7 +95,7 @@ void CodeEdit::setText(const std::string &newText) {
 	traverse(node, byteMap);
 }
 
-void CodeEdit::replaceText(size_t startByte, size_t oldEndByte, std::string_view replacement, bool invoke) {
+TextEditQuery CodeEdit::replaceText(size_t startByte, size_t oldEndByte, std::string_view replacement, bool invoke) {
 	TSInputEdit edit;
 	edit.start_byte = startByte;
 	edit.old_end_byte = oldEndByte;
@@ -104,7 +104,7 @@ void CodeEdit::replaceText(size_t startByte, size_t oldEndByte, std::string_view
 	edit.start_point = byteToTSPoint(startByte);
 	edit.old_end_point = byteToTSPoint(oldEndByte);
 
-	TextEdit::replaceText(startByte, oldEndByte, replacement, invoke);
+	auto query = TextEdit::replaceText(startByte, oldEndByte, replacement, invoke);
 
 	edit.new_end_point = byteToTSPoint(edit.new_end_byte);
 
@@ -115,7 +115,40 @@ void CodeEdit::replaceText(size_t startByte, size_t oldEndByte, std::string_view
 	tsTree = tsParser.parseString(&tsTree, text);
 
 	int count = GetCodepointCount(text.c_str());
-	codepointColors.assign(count, BLUE);
+	auto &rend = render->as<CodeEditRender>();
+	codepointColors.assign(count, rend.textColor);
+	auto node = tsTree.rootNode();
+	auto byteMap = prepareByteMap();
+	traverse(node, byteMap);
+
+	return query;
+}
+
+void CodeEdit::replaceAll(std::string_view find, std::string_view replacement, bool invoke) {
+	TextEditReplaceAll info;
+	info.old = find;
+	info.newStr = replacement;
+
+	size_t findPos = text.find(find);
+	while (findPos != text.npos) {
+		auto query = TextEdit::replaceText(findPos, findPos + find.size(), replacement, false);
+		info.queries.push_back(query);
+
+		findPos = text.find(find, findPos + 1);
+	}
+
+	if (invoke) {
+		onReplacedAll.invoke(info);
+	}
+
+	//
+	auto &rend = render->as<CodeEditRender>();
+	int count = GetCodepointCount(text.c_str());
+	codepointColors.assign(count, rend.textColor);
+
+	tsTree.destroy();
+	tsTree = tsParser.parseString(nullptr, text);
+
 	auto node = tsTree.rootNode();
 	auto byteMap = prepareByteMap();
 	traverse(node, byteMap);
@@ -129,17 +162,25 @@ void CodeEdit::traverse(ts::Node &node, std::vector<size_t> &byteMap) {
 	if (cursor.gotoFirstChild()) {
 		do {
 			auto current = cursor.currentNode();
-			if (current.isNamed()) {
-				size_t startCodepoint = byteMap[current.startByte()];
-				size_t endCodepoint = byteMap[current.endByte()];
+			size_t startCodepoint = byteMap[current.startByte()];
+			size_t endCodepoint = byteMap[current.endByte()];
 
+			if (current.isNamed()) {
+				if (current.childCount() == 0) {
+					auto nodeColor = highlighter.getColor(current.type(), rend.textColor);
+
+					for (int i = startCodepoint; i < endCodepoint; i++) {
+						codepointColors[i] = nodeColor;
+					}
+				}
+
+				traverse(current, byteMap);
+			} else if (current.childCount() == 0) {
 				auto nodeColor = highlighter.getColor(current.type(), rend.textColor);
 
 				for (int i = startCodepoint; i < endCodepoint; i++) {
 					codepointColors[i] = nodeColor;
 				}
-
-				traverse(current, byteMap);
 			}
 		} while (cursor.gotoNextSibling());
 	}
@@ -214,12 +255,5 @@ void CodeEdit::drawText(Vector2 textBegin) {
 
 		auto vecIt = codepointColors.begin() + startPoint;
 		DrawTextCode(*rend.font, lineStr.c_str(), linePos, totalFontSize, spacing, vecIt);
-
-		if (lineNumbers) {
-			auto numText = TextFormat("%i", row + 1);
-			Vector2 measure = MeasureTextEx(*rend.font, numText, totalFontSize, spacing);
-			Vector2 numPos = {old.x + (lineNumWidth - measure.x), old.y + (row * lineHeight)};
-			DrawTextEx(*rend.font, numText, numPos, totalFontSize, spacing, rend.borderColor);
-		}
 	}
 }

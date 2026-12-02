@@ -144,9 +144,16 @@ bool TextEdit::findFromLast(size_t n, std::string_view str) {
 
 size_t TextEdit::getCharPos() { return charPos; }
 
+CursorPosition TextEdit::getCursorPos() { return cursorPos; }
+
 void TextEdit::update() {
 	if (debounce > 0) {
 		debounce--;
+	}
+	if (cursorDebounce > 0) {
+		cursorDebounce--;
+	} else {
+		cursorDebounce = EDUI_TEXTEDIT_CURSOR_DEBOUNCE;
 	}
 
 	scrollbar->calcRect(rect);
@@ -175,18 +182,26 @@ void TextEdit::draw() {
 		Vector2 pointA = {rect.x + totalWidth, rect.y};
 		Vector2 pointB = {rect.x + totalWidth, rect.y + rect.height};
 		DrawLineV(pointA, pointB, rend.secondaryColor);
+		// drawLineNumbers();
 	}
 
 	Vector2 textBegin = {rect.x + rend.padding - scissorX, rect.y + rend.padding - scissorY};
+
 	BeginScissorMode(scissorContentRect.x, scissorContentRect.y, scissorContentRect.width, scissorContentRect.height);
 
 	drawText(textBegin);
+
+	if (lineNumbers) {
+		float totalWidth = (lineNumWidth * 1.5f);
+		DrawRectangleRec({rect.x, rect.y, totalWidth, rect.height}, rend.bgColor);
+		drawLineNumbers();
+	}
 
 	if (hasSelection()) {
 		drawSelection();
 	}
 
-	if (isFocused) {
+	if (isFocused || keepCursorVisible) {
 		drawCursor();
 	}
 
@@ -223,6 +238,29 @@ void TextEdit::drawText(Vector2 textBegin) {
 		Vector2 linePos = {textBegin.x, textBegin.y + (row * lineHeight)};
 		std::string lineStr(text.data() + startByte, endByte - startByte);
 		DrawTextEx(*rend.font, lineStr.c_str(), linePos, totalFontSize, spacing, rend.borderColor);
+	}
+}
+
+void TextEdit::drawLineNumbers() {
+	auto &rend = render->as<TextEditRender>();
+	Vector2 numBegin = {rect.x + rend.padding, rect.y + rend.padding - scissorY};
+
+	if (lineStarts.empty()) return;
+
+	float totalFontSize = rend.fontSize > 0 ? rend.fontSize : Gui::instance->labelFontSize;
+	float spacing = rend.spacing > 0 ? rend.spacing : Gui::instance->fontSpacing;
+	float lineHeight = totalFontSize + 2.0f;
+
+	int firstLine = scissorY / lineHeight;
+	int visibleLinesCount = scissorContentRect.height / lineHeight;
+	int lastLine = firstLine + visibleLinesCount;
+	if (lastLine >= rowCount) lastLine = rowCount - 1;
+
+	for (int row = firstLine; row <= lastLine; row++) {
+		auto numText = TextFormat("%i", row + 1);
+		Vector2 measure = MeasureTextEx(*rend.font, numText, totalFontSize, spacing);
+		Vector2 numPos = {numBegin.x + (lineNumWidth - measure.x), numBegin.y + (row * lineHeight)};
+		DrawTextEx(*rend.font, numText, numPos, totalFontSize, spacing, rend.borderColor);
 	}
 }
 
@@ -275,11 +313,17 @@ void TextEdit::mouseMoved(Vector2 mousePos, Vector2 relative) {
 }
 
 void TextEdit::drawCursor() {
-	auto &rend = render->as<TextEditRender>();
-	DrawRectangleRec(cursorRect, rend.borderColor);
+	if (cursorDebounce == 0) {
+		cursorFrame = !cursorFrame;
+	}
+
+	if (cursorFrame) {
+		auto &rend = render->as<TextEditRender>();
+		DrawRectangleRec(cursorRect, rend.borderColor);
+	}
 }
 
-void TextEdit::replaceText(size_t startByte, size_t oldEndByte, std::string_view replacement, bool invoke) {
+TextEditQuery TextEdit::replaceText(size_t startByte, size_t oldEndByte, std::string_view replacement, bool invoke) {
 	if (startByte < 0) startByte = 0;
 	if (oldEndByte > text.size()) oldEndByte = text.size();
 	if (startByte > text.size()) startByte = text.size();
@@ -307,9 +351,29 @@ void TextEdit::replaceText(size_t startByte, size_t oldEndByte, std::string_view
 	if (invoke) {
 		onTextEdit.invoke(edit, edit);
 	}
+
+	return edit;
 }
 
 std::string_view TextEdit::getText() { return text; }
+
+void TextEdit::replaceAll(std::string_view find, std::string_view replacement, bool invoke) {
+	TextEditReplaceAll info;
+	info.old = find;
+	info.newStr = replacement;
+
+	size_t findPos = text.find(find);
+	while (findPos != text.npos) {
+		auto query = replaceText(findPos, findPos + find.size(), replacement, false);
+		info.queries.push_back(query);
+
+		findPos = text.find(find, findPos + 1);
+	}
+
+	if (invoke) {
+		onReplacedAll.invoke(info);
+	}
+}
 
 Vector2 TextEdit::getTextBeginPos() {
 	Vector2 pos = {scissorContentRect.x, scissorContentRect.y};
@@ -464,6 +528,8 @@ size_t TextEdit::calcCharPos(size_t row, size_t col) {
 		col = getLineCodepointCount(row);
 	}
 
+	row = std::min(row, lineStarts.size() - 1);
+
 	int startByte = lineStarts[row];
 	int endByte = (lineStarts.size() > (row + 1)) ? lineStarts[row + 1] : text.size();
 
@@ -510,17 +576,17 @@ void TextEdit::reloadLines() {
 void TextEdit::fixScroll() {
 	if (scissorY <= 0.0f) {
 		scissorY = 0;
-		scrollbar->setValue(-scissorX);
+		scrollbar->setValue(-scissorY);
 		return;
 	}
 
 	if (scissorY > scrollMax) {
 		scissorY = scrollMax;
-		scrollbar->setValue(-scissorX);
+		scrollbar->setValue(-scissorY);
 		return;
 	}
 
-	scrollbar->setValue(-scissorX);
+	scrollbar->setValue(-scissorY);
 }
 
 bool TextEdit::hasSelection() { return (selectStart.row != selectEnd.row) || (selectStart.column != selectEnd.column); }
@@ -603,6 +669,11 @@ void TextEdit::replaceSelection(std::string_view str) {
 
 void TextEdit::setOffset() {
 	auto paddingRect = scissorContentRect;
+	if (lineNumbers) {
+		auto textBegin = getTextBeginPos();
+		paddingRect.x = textBegin.x;
+		paddingRect.width -= std::floor(lineNumWidth) * 1.5f;
+	}
 
 	// x
 	if ((cursorRect.x + cursorRect.width) > (paddingRect.x + paddingRect.width)) {
@@ -738,6 +809,19 @@ void TextEdit::handleDeletionKeys(KeyboardKey key) {
 			int size = 0;
 			char *ptr = text.data() + charPos;
 			GetCodepointPrevious(ptr, &size);
+
+			bool check = true;
+			for (int i = 0; i < TEXTEDIT_TAB_WIDTH; i++) {
+				ptr--;
+				if (*ptr != ' ') {
+					check = false;
+				}
+			}
+
+			if (check) {
+				size = 4;
+			}
+
 			replaceText(charPos - size, charPos, "");
 		}
 	}
@@ -752,6 +836,7 @@ void TextEdit::handleDeletionKeys(KeyboardKey key) {
 			int size = 0;
 			char *ptr = text.data() + charPos;
 			GetCodepoint(ptr, &size);
+
 			replaceText(charPos, charPos + size, "");
 		}
 	}
@@ -763,20 +848,32 @@ void TextEdit::handleEnterTab(KeyboardKey key) {
 		if (hasSelection()) {
 			replaceSelection("\n");
 		} else {
+			std::string replacement = "\n";
+			int spaceCount = 0;
+			for (int byte = lineStarts[cursorPos.row]; byte < charPos; byte++) {
+				if (text.at(byte) == 0x20) {
+					spaceCount++;
+				} else
+					break;
+			}
+			if (spaceCount % TEXTEDIT_TAB_WIDTH == 0) {
+				for (int i = 0; i < spaceCount / TEXTEDIT_TAB_WIDTH; i++) {
+					std::string tab(TEXTEDIT_TAB_WIDTH, 0x20);
+					replacement = replacement.append(tab);
+				}
+			}
+
 			int size = 0;
 			char *ptr = text.data() + charPos;
 			GetCodepoint(ptr, &size);
-			replaceText(charPos, charPos, "\n");
+			replaceText(charPos, charPos, replacement);
 		}
 	}
 
 	if (key == KEY_TAB) {
 		if (!editable) return;
 
-		char tab[4];
-		for (int i = 0; i < 4; i++) {
-			tab[i] = ' ';
-		}
+		std::string tab(TEXTEDIT_TAB_WIDTH, 0x20);
 		if (hasSelection()) {
 			replaceSelection(tab);
 		} else {
@@ -808,17 +905,6 @@ void TextEdit::handleSelectionKeys(KeyboardKey key, KeyModifier mod) {
 			replaceSelection(clipboard);
 		} else {
 			replaceText(charPos, charPos, clipboard);
-
-			auto oldCharPos = charPos;
-			charPos += clipboard.size();
-
-			for (size_t i = oldCharPos; i < charPos; i++) {
-				cursorPos.column++;
-				if (text.at(i) == '\n') {
-					cursorPos.column = 0;
-					cursorPos.row++;
-				}
-			}
 		}
 	}
 	if (key == KEY_X && mod.ctrl) {
@@ -844,6 +930,9 @@ void TextEdit::handleSelectionKeys(KeyboardKey key, KeyModifier mod) {
 
 void TextEdit::keyPressed(KeyboardKey key, KeyModifier mod, bool held) {
 	if (!visible) return;
+	if (key != KEY_NULL) {
+		cursorFrame = true;
+	}
 	if (!held) {
 		// home
 		if (key == KEY_HOME || (key == KEY_KP_7 && mod.numlock)) {

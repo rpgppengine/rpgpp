@@ -23,9 +23,7 @@ void TileSet::afterLoad() {
 }
 
 void TileSet::loadFile() {
-	if (IsTextureValid(texture)) {
-		UnloadTexture(texture);
-	}
+	unload();
 
 	auto img = LoadImage(textureSource.c_str());
 	if (!IsImageValid(img)) {
@@ -64,7 +62,11 @@ TileSet::~TileSet() {
 	// UnloadTexture(texture);
 }
 
-void TileSet::unload() const { UnloadTexture(texture); }
+void TileSet::unload() const {
+	if (IsTextureValid(texture)) {
+		UnloadTexture(texture);
+	}
+}
 
 Vector2 TileSet::getTileSize() const { return this->tileSize.toFloat(); }
 

@@ -4,6 +4,8 @@
 #include <string>
 
 #include "edui/gui.hpp"
+#include "raylib.h"
+#include "widget.hpp"
 
 using namespace edui;
 
@@ -11,6 +13,8 @@ Tooltip::Tooltip() {
 	render = std::make_unique<TooltipRender>();
 	render->padding = 2;
 }
+
+void Tooltip::onAdded() { Widget::onAdded(); }
 
 void Tooltip::draw() {
 	auto &rend = render->as<TooltipRender>();
@@ -43,4 +47,16 @@ void Tooltip::setText(const std::string &text) {
 
 	layout.width.offset = textSize.x + (rend.padding * 2);
 	layout.height.offset = textSize.y + (rend.padding * 2);
+
+	Vector2 screenSize = {static_cast<float>(GetRenderWidth()), static_cast<float>(GetRenderHeight())};
+
+	if ((layout.x.offset + layout.width.offset) > screenSize.x) {
+		int difference = (layout.x.offset + layout.width.offset) - screenSize.x;
+		layout.x.offset -= difference;
+	}
+
+	if ((layout.y.offset + layout.height.offset) > screenSize.y) {
+		int difference = (layout.y.offset + layout.height.offset) - screenSize.y;
+		layout.y.offset -= difference;
+	}
 }

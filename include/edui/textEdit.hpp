@@ -41,20 +41,31 @@ struct TextEditQuery {
 	size_t afterChar = 0;
 };
 
+struct TextEditReplaceAll {
+	std::vector<TextEditQuery> queries;
+	std::string old;
+	std::string newStr;
+};
+
 struct TextEditRender : public LabelRender {};
 
 const float TEXTEDIT_SCROLL_MULTIPLIER = 4;
+const int TEXTEDIT_TAB_WIDTH = 4;
 
 /* A widget which displays multiline text and allows input. Is not meant for handling larger files. */
 struct TextEdit : public Widget {
 	const float EDUI_TEXTEDIT_CURSOR_WIDTH = 4;
 	const short EDUI_TEXTEDIT_DEBOUNCE = 5;
 	const float EDUI_TEXTEDIT_SCROLLSCPEED = 8;
+	const short EDUI_TEXTEDIT_CURSOR_DEBOUNCE = 30;
 
 	SignalT2<TextEditQuery, TextEditQuery> onTextEdit;
+	SignalT<TextEditReplaceAll> onReplacedAll;
 	SignalT2<KeyboardKey, KeyModifier> onKeyPress;
 
 	std::shared_ptr<edui::VerticalScrollbar> scrollbar;
+
+	bool keepCursorVisible = false;
 
 	TextEdit();
 	~TextEdit();
@@ -68,9 +79,12 @@ struct TextEdit : public Widget {
 	bool findFrom(size_t n, std::string_view str);
 	bool findFromLast(size_t n, std::string_view str);
 	size_t getCharPos();
+	CursorPosition getCursorPos();
 
-	virtual void replaceText(size_t startByte, size_t oldEndByte, std::string_view replacement, bool invoke = true);
+	virtual TextEditQuery replaceText(size_t startByte, size_t oldEndByte, std::string_view replacement,
+									  bool invoke = true);
 	std::string_view getText();
+	virtual void replaceAll(std::string_view find, std::string_view replacement, bool invoke = true);
 
 	void update() override;
 	void draw() override;
@@ -93,6 +107,8 @@ protected:
 	bool editable = true;
 
 	short debounce = 0;
+	short cursorDebounce = EDUI_TEXTEDIT_CURSOR_DEBOUNCE;
+	bool cursorFrame = true;
 
 	Rectangle scissorContentRect;
 	float scissorX = 0;
@@ -123,6 +139,7 @@ protected:
 	edui::CharsRange CodepointsToCharsRange(std::string_view str, size_t start, size_t end);
 
 	virtual void drawText(Vector2 textBegin);
+	void drawLineNumbers();
 
 	void drawCursor();
 	void setCursorFromMouse();

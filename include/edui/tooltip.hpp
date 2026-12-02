@@ -21,8 +21,9 @@ struct TooltipRender : public WidgetRender {
 
 struct Tooltip : public Widget {
 	Tooltip();
+	void onAdded() override;
 
-	void draw();
+	void draw() override;
 	void setText(const std::string &text);
 
 protected:

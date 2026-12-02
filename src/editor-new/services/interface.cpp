@@ -117,7 +117,7 @@ void Interface::initMainScreen() {
 void Interface::showTopWindow(std::shared_ptr<edui::ChildWindow> widget) {
 	if (hasTopWindow) return;
 	this->hasTopWindow = true;
-	gui.add(widget, edui::EDUI_MAX_LAYERS - 1);
+	gui.add(widget, edui::EDUI_MAX_LAYERS - 2);
 	widget->onDeleted.connect([this] { this->hasTopWindow = false; });
 }
 

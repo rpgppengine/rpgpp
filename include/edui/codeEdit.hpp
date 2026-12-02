@@ -2,6 +2,7 @@
 #define _EDUI_CODEEDIT_H
 
 #include <cstddef>
+#include <string_view>
 #include <vector>
 
 #include "edui/syntaxHighlighter.hpp"
@@ -23,7 +24,9 @@ struct CodeEdit : public TextEdit {
 
 	void setText(const std::string &newText) override;
 
-	void replaceText(size_t startByte, size_t oldEndByte, std::string_view replacement, bool invoke = true) override;
+	TextEditQuery replaceText(size_t startByte, size_t oldEndByte, std::string_view replacement,
+							  bool invoke = true) override;
+	void replaceAll(std::string_view find, std::string_view replacement, bool invoke = true) override;
 
 protected:
 	void drawText(Vector2 textBegin) override;

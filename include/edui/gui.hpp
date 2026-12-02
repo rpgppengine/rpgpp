@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <functional>
 #include <memory>
+#include <utility>
 #include <vector>
 
 #include "edui/widget.hpp"
@@ -113,7 +114,7 @@ struct Gui {
 	/* Load an .rgi file for icons. */
 	void loadIconsFile(const std::string &path);
 
-	KeyboardKey prepareKeyEvent();
+	std::pair<KeyboardKey, KeyModifier> prepareKeyEvent(int *codepoint);
 
 	void unload();
 };

@@ -4,8 +4,11 @@
 #include <memory>
 
 #include "commands/textEditCommand.hpp"
+#include "commands/textEditReplaceAllCommand.hpp"
 #include "editor.hpp"
 #include "edui/codeEdit.hpp"
+#include "edui/gui.hpp"
+#include "edui/label.hpp"
 #include "edui/textEdit.hpp"
 #include "edui/widget.hpp"
 #include "raylib.h"
@@ -16,7 +19,7 @@ using namespace editor;
 
 ScriptPanel::ScriptPanel() {
 	textEdit = std::make_shared<edui::CodeEdit>();
-	textEdit->setSize({1, 0}, {1, 0});
+	textEdit->setSize({1, 0}, {1, -edui::EDUI_SECONDARY_HEIGHT});
 	textEdit->showLineNumbers();
 	add(textEdit);
 
@@ -26,11 +29,30 @@ ScriptPanel::ScriptPanel() {
 		cmd->query = b;
 		exec(std::move(cmd), false);
 	});
+	textEdit->onReplacedAll.connect([this](edui::TextEditReplaceAll query) {
+		auto cmd = std::make_unique<TextEditReplaceAllCommand>();
+		cmd->textEdit = this->textEdit.get();
+		cmd->replaceAllQuery = query;
+		exec(std::move(cmd), false);
+	});
 	textEdit->onKeyPress.connect([this](KeyboardKey key, edui::KeyModifier mod) {
 		if (key == KEY_F && mod.ctrl) {
 			openWindow();
 		}
 	});
+
+	statusBar = std::make_shared<edui::Label>();
+	statusBar->setPosition({0, 0}, {1, -edui::EDUI_SECONDARY_HEIGHT});
+	statusBar->setSize({1, 0}, {0, edui::EDUI_SECONDARY_HEIGHT});
+	add(statusBar);
+}
+
+void ScriptPanel::update() {
+	FilePanel::update();
+
+	auto cursorPos = textEdit->getCursorPos();
+	auto text = TextFormat("%i:%i", cursorPos.row + 1, cursorPos.column + 1);
+	statusBar->setText(text);
 }
 
 void ScriptPanel::init() {
@@ -49,7 +71,7 @@ void ScriptPanel::saveFile() {
 void ScriptPanel::openWindow() {
 	float windowHeight = (3 * edui::EDUI_SECONDARY_HEIGHT) + (3 * INTERFACE_SPACING);
 	window = std::make_shared<TextFindWindow>();
-	window->setPosition({0, 16}, {0, 16});
+	window->setPosition({0, 16}, {0, 0});
 	window->setSize({0, static_cast<int>(rect.width - (16 * 2))}, {0, static_cast<int>(windowHeight)});
 	window->calcRect(rect);
 
@@ -75,4 +97,33 @@ void ScriptPanel::openWindow() {
 		}
 		Editor::getInstance().getInterface().getEdui().focusWidget(textEdit);
 	});
+
+	window->onReplace.connect([this](size_t n) {
+		auto result = textEdit->findFrom(n, window->getFindInput());
+		if (result) {
+			window->start = textEdit->getCharPos();
+
+			auto charPos = textEdit->getCharPos();
+			auto replacement = window->getReplaceInput();
+			auto find = window->getFindInput();
+			textEdit->replaceText(charPos - find.size(), charPos, replacement);
+		}
+
+		Editor::getInstance().getInterface().getEdui().focusWidget(textEdit);
+	});
+
+	window->onReplaceAll.connect([this] {
+		auto result = textEdit->findFrom(0, window->getFindInput());
+		if (result) {
+			auto replacement = window->getReplaceInput();
+			auto find = window->getFindInput();
+			textEdit->replaceAll(find, replacement);
+
+			Editor::getInstance().getInterface().getEdui().focusWidget(textEdit);
+		}
+	});
+
+	window->onDeleted.connect([this] { textEdit->keepCursorVisible = false; });
+
+	textEdit->keepCursorVisible = true;
 }

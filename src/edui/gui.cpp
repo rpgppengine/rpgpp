@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <memory>
 #include <string_view>
+#include <utility>
 
 #include "edui/container.hpp"
 #include "edui/helper.hpp"
@@ -25,6 +26,25 @@ void Gui::processWidget(std::shared_ptr<Widget> &widget) {
 			if (!widget->isContainer) {
 				notifyChild(&widget);
 			} else {
+				int codepoint = 0;
+				// auto [key, mod] = prepareKeyEvent(&codepoint);
+
+				/*
+				if (key != KEY_NULL) {
+					lastKey = key;
+					widget->keyPressed(key, mod, false);
+				}
+				*/
+
+				KeyModifier mod;
+				mod.alt = IsKeyDown(KEY_LEFT_ALT);
+				mod.ctrl = IsKeyDown(KEY_LEFT_CONTROL);
+				mod.shift = IsKeyDown(KEY_LEFT_SHIFT);
+
+				if (lastKey != KEY_NULL && IsKeyDown(lastKey)) {
+					widget->keyPressed(lastKey, mod, true);
+				}
+
 				notifyChild(&widget);
 				widget->as<Container>().notifyChildren(this);
 			}
@@ -411,4 +431,20 @@ void edui::processPseudoChild(Gui *gui, std::shared_ptr<edui::Widget> widget) {
 	}
 }
 
-KeyboardKey Gui::prepareKeyEvent() {}
+std::pair<KeyboardKey, KeyModifier> Gui::prepareKeyEvent(int *codepoint) {
+	KeyboardKey key = static_cast<KeyboardKey>(GetKeyPressed());
+	KeyModifier mod;
+	mod.alt = IsKeyDown(KEY_LEFT_ALT);
+	mod.ctrl = IsKeyDown(KEY_LEFT_CONTROL);
+	mod.shift = IsKeyDown(KEY_LEFT_SHIFT);
+	*codepoint = GetCharPressed();
+
+	if (key == KEY_KP_7 && *codepoint == 0) {
+		mod.numlock = true;
+	}
+	if (key == KEY_KP_1 && *codepoint == 0) {
+		mod.numlock = true;
+	}
+
+	return {key, mod};
+}

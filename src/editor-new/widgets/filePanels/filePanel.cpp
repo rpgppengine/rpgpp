@@ -24,12 +24,14 @@ CommandHistory &FilePanel::getHistory() { return history; }
 
 void FilePanel::undo() {
 	history.undo();
+	resource->loadFile();
 	dirty.invoke(true);
 	refresh();
 }
 
 void FilePanel::redo() {
 	history.redo();
+	resource->loadFile();
 	dirty.invoke(true);
 	refresh();
 }
@@ -47,6 +49,7 @@ void FilePanel::saveFile() {
 
 void FilePanel::exec(std::unique_ptr<Command> cmd, bool exec) {
 	history.exec(std::move(cmd), exec);
+	resource->loadFile();
 	dirty.invoke(true);
 	refresh();
 }
