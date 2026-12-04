@@ -43,6 +43,7 @@ game-src/*/lib/
 /game
 build/
 bin/
+luals/
 execs/**
 *.bin
 .cache/

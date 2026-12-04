@@ -5,6 +5,7 @@
 #include <string>
 
 #include "raylib.h"
+#include "utils/lspClient.hpp"
 #include "utils/project.hpp"
 #include "utils/recentProjects.hpp"
 #include "utils/resourceTypeManager.hpp"
@@ -29,6 +30,7 @@ public:
 	RecentProjects &getRecentProjects();
 	ResourceTypeManager &getTypes();
 	VariantPropertyFactory &getVariantFactory();
+	LspClient &getLspClient();
 
 	bool fileClipboardAvailable();
 	void setFileClipboard(const std::string &filePath);
@@ -50,6 +52,7 @@ private:
 	RecentProjects recentProjects;
 	ResourceTypeManager typeManager;
 	VariantPropertyFactory variantFactory;
+	LspClient lspClient;
 };
 }  // namespace editor
 

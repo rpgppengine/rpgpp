@@ -12,6 +12,7 @@
 #include "edui/gui.hpp"
 #include "edui/textEdit.hpp"
 #include "raylib.h"
+#include "tooltip.hpp"
 #include "tree-sitter-lua.h"
 #include "tree_sitter/api.h"
 #include "tree_sitter/ts_tree_cursor.hpp"
@@ -78,6 +79,17 @@ void CodeEdit::applyTheme(const mINI::INIStructure &struc) {
 		auto node = tsTree.rootNode();
 		auto byteMap = prepareByteMap();
 		traverse(node, byteMap);
+	}
+}
+
+void CodeEdit::mouseMoved(Vector2 mousePos, Vector2 relative) {
+	if (lastTooltipRect.x > 0) {
+		if (!CheckCollisionPointRec(mousePos, lastTooltipRect)) {
+			if (auto sharedTooltip = tooltip.lock()) {
+				sharedTooltip->markDelete();
+			}
+			lastTooltipRect = {0, 0, 0, 0};
+		}
 	}
 }
 
@@ -255,5 +267,51 @@ void CodeEdit::drawText(Vector2 textBegin) {
 
 		auto vecIt = codepointColors.begin() + startPoint;
 		DrawTextCode(*rend.font, lineStr.c_str(), linePos, totalFontSize, spacing, vecIt);
+	}
+
+	if (diagnosticsVec == nullptr) return;
+	if (diagnosticsVec->count(diagnosticUri) == 0) return;
+
+	for (auto &item : diagnosticsVec->at(diagnosticUri)) {
+		if (item.range.start.line >= firstLine && item.range.start.line <= lastLine) {
+			auto inRange = item.range;
+
+			PosRange posRange;
+			posRange.start.row = inRange.start.line;
+			posRange.start.column = inRange.start.character;
+			posRange.end.row = inRange.end.line;
+			posRange.end.column = inRange.end.character;
+
+			Color color = ORANGE;
+			switch (item.severity) {
+				case DIAGNOSTIC_ERROR:
+					color = RED;
+					break;
+				case DIAGNOSTIC_WARNING:
+					color = ORANGE;
+					break;
+				case DIAGNOSTIC_INFO:
+					color = GRAY;
+					break;
+				case DIAGNOSTIC_HINT:
+					color = GRAY;
+					break;
+			}
+
+			auto rect = drawPosRangeUnderline(posRange, ORANGE);
+
+			if (CheckCollisionPointRec(GetMousePosition(), rect)) {
+				if (this->tooltip.expired()) {
+					Vector2 mousePos = GetMousePosition();
+					auto tooltip = std::make_shared<Tooltip>();
+					tooltip->rect = rect;
+					tooltip->setText(item.message);
+					tooltip->setPosition({0, static_cast<int>(mousePos.x)}, {0, static_cast<int>(mousePos.y)});
+					this->tooltip = tooltip;
+					this->lastTooltipRect = rect;
+					Gui::instance->add(tooltip, layerId + 1);
+				}
+			}
+		}
 	}
 }

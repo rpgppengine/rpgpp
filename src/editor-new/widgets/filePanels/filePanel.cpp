@@ -47,6 +47,8 @@ void FilePanel::saveFile() {
 	}
 }
 
+void FilePanel::onClose() {}
+
 void FilePanel::exec(std::unique_ptr<Command> cmd, bool exec) {
 	history.exec(std::move(cmd), exec);
 	resource->loadFile();

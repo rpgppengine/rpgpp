@@ -27,6 +27,12 @@ ViewerPanel::ViewerPanel() : edui::Container() {
 	tabsBar->contentBase = content;
 	tabsBar->setSize({1, 0}, {0, edui::EDUI_SECONDARY_HEIGHT});
 
+	tabsBar->onTabRemoved.connect([this](int referId) {
+		auto page = tabsBar->getPageById(referId);
+		auto &filePanel = page->getWidgetById(1)->as<FilePanel>();
+		filePanel.onClose();
+	});
+
 	add(tabsBar);
 }
 

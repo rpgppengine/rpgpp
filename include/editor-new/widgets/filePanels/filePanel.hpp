@@ -24,6 +24,7 @@ public:
 	void undo();
 	void redo();
 	virtual void saveFile();
+	virtual void onClose();
 
 protected:
 	std::filesystem::path sourcePath;

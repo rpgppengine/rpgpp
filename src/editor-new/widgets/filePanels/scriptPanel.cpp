@@ -13,6 +13,7 @@
 #include "edui/widget.hpp"
 #include "raylib.h"
 #include "services/interface.hpp"
+#include "widgets/filePanels/filePanel.hpp"
 #include "widgets/windows/textFindWindow.hpp"
 
 using namespace editor;
@@ -28,6 +29,10 @@ ScriptPanel::ScriptPanel() {
 		cmd->textEdit = this->textEdit.get();
 		cmd->query = b;
 		exec(std::move(cmd), false);
+
+		Editor::getInstance().getResources().getLspClient().didChange(
+			resource->fullFilePath, b.beforeCursor.row, b.beforeCursor.column, b.afterCursor.row, b.afterCursor.column,
+			std::string(this->textEdit->getText()));
 	});
 	textEdit->onReplacedAll.connect([this](edui::TextEditReplaceAll query) {
 		auto cmd = std::make_unique<TextEditReplaceAllCommand>();
@@ -56,16 +61,32 @@ void ScriptPanel::update() {
 }
 
 void ScriptPanel::init() {
+	std::string fileText = LoadFileText(resource->fullFilePath.c_str());
+
 	auto content = getContentRect();
+	textEdit->diagnosticUri = TextFormat("file://%s", resource->fullFilePath.c_str());
+	textEdit->diagnosticsVec = &Editor::getInstance().getResources().getLspClient().getDiagnosticsMap();
 	textEdit->calcRect(content);
-	textEdit->setText(LoadFileText(resource->fullFilePath.c_str()));
+	textEdit->setText(fileText);
+
+	Editor::getInstance().getResources().getLspClient().didOpen(resource->fullFilePath, fileText);
 }
 
 void ScriptPanel::refresh() {}
 
 void ScriptPanel::saveFile() {
+	Editor::getInstance().getResources().getLspClient().willSave(resource->fullFilePath);
+
 	SaveFileText(resource->fullFilePath.c_str(), textEdit->getText().data());
 	dirty.invoke(false);
+
+	Editor::getInstance().getResources().getLspClient().didSave(resource->fullFilePath,
+																std::string(textEdit->getText()));
+}
+
+void ScriptPanel::onClose() {
+	printf("%s is closing\n", resource->fullFilePath.c_str());
+	Editor::getInstance().getResources().getLspClient().didClose(resource->fullFilePath);
 }
 
 void ScriptPanel::openWindow() {

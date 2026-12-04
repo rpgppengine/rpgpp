@@ -2,25 +2,53 @@
 #define _EDUI_CODEEDIT_H
 
 #include <cstddef>
+#include <map>
+#include <memory>
+#include <string>
 #include <string_view>
 #include <vector>
 
 #include "edui/syntaxHighlighter.hpp"
 #include "edui/textEdit.hpp"
+#include "edui/tooltip.hpp"
 #include "raylib.h"
 #include "tree_sitter/api.h"
 #include "tree_sitter/ts_node.hpp"
 #include "tree_sitter/ts_parser.hpp"
 #include "tree_sitter/ts_tree.hpp"
 namespace edui {
+struct DiagnosticPosition {
+	int line = 0;
+	int character = 0;
+};
+
+struct DiagnosticRange {
+	DiagnosticPosition start;
+	DiagnosticPosition end;
+};
+
+enum DiagnosticSeverity { DIAGNOSTIC_ERROR = 1, DIAGNOSTIC_WARNING, DIAGNOSTIC_INFO, DIAGNOSTIC_HINT };
+
+struct CodeDiagnostic {
+	DiagnosticRange range;
+	std::string uri;
+	std::string message;
+	DiagnosticSeverity severity = DIAGNOSTIC_WARNING;
+};
+
 struct CodeEditRender : public TextEditRender {};
 
 struct CodeEdit : public TextEdit {
 	ts::Parser tsParser;
 	ts::Tree tsTree;
 
+	std::map<std::string, std::vector<CodeDiagnostic>> *diagnosticsVec = nullptr;
+	std::string diagnosticUri = "";
+
 	CodeEdit();
 	void applyTheme(const mINI::INIStructure &struc) override;
+
+	void mouseMoved(Vector2 mousePos, Vector2 relative) override;
 
 	void setText(const std::string &newText) override;
 
@@ -39,6 +67,11 @@ private:
 
 	TSPoint byteToTSPoint(size_t byte);
 	std::vector<size_t> prepareByteMap();
+
+	void drawRangeUnderline(PosRange range, Color color);
+
+	Rectangle lastTooltipRect = {0, 0, 0, 0};
+	std::weak_ptr<Tooltip> tooltip;
 };
 }  // namespace edui
 

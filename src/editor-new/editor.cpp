@@ -17,6 +17,8 @@ Editor::Editor() {
 
 	resources = std::make_unique<Resources>();
 	interface = std::make_unique<Interface>();
+
+	resources->getLspClient().start();
 }
 
 Editor::~Editor() {}

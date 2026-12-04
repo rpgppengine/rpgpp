@@ -2,6 +2,7 @@
 #define _EDUI_FILETABBAR_H
 
 #include "edui/fileTab.hpp"
+#include "edui/signal.hpp"
 #include "edui/tabBar.hpp"
 
 namespace edui {

@@ -7,6 +7,7 @@
 #include "edui/fileChooser.hpp"
 #include "edui/gui.hpp"
 #include "raylib.h"
+#include "utils/lspClient.hpp"
 #include "utils/recentProjects.hpp"
 #include "utils/resourceTypeManager.hpp"
 #include "utils/variantPropertyFactory.hpp"
@@ -19,6 +20,8 @@ Resources::Resources() { loadResources(); }
 void Resources::update() { openedProject.update(); }
 
 void Resources::unload() {
+	lspClient.unload();
+
 	for (auto &[title, font] : fonts) {
 		if (IsFontValid(font)) {
 			UnloadFont(font);
@@ -108,3 +111,5 @@ void Resources::setFileClipboard(const std::string &filePath) {
 }
 
 std::string Resources::getFileClipboard() { return filePathClipboard; }
+
+LspClient &Resources::getLspClient() { return lspClient; }

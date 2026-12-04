@@ -138,6 +138,9 @@ protected:
 	std::string_view getLineView(int row);
 	edui::CharsRange CodepointsToCharsRange(std::string_view str, size_t start, size_t end);
 
+	void drawPosRange(PosRange range, Color color);
+	Rectangle drawPosRangeUnderline(PosRange range, Color color);
+
 	virtual void drawText(Vector2 textBegin);
 	void drawLineNumbers();
 

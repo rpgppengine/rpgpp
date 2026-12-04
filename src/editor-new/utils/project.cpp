@@ -22,6 +22,7 @@
 #include "raylib.h"
 #include "resource.hpp"
 #include "rres.h"
+#include "services/resources.hpp"
 #include "tileset.hpp"
 #include "utils/resourcePacker.hpp"
 #include "utils/resourceTypeManager.hpp"
@@ -54,6 +55,8 @@ void Project::openFromPath(const std::string &path) {
 	ChangeDirectory(basePath.c_str());
 
 	projectOpened.invoke();
+
+	Editor::getInstance().getResources().getLspClient().changeWorkspaceFolder(path);
 }
 
 void Project::create(const std::string &title, const std::string &dirPath) {

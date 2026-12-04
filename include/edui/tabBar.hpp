@@ -18,6 +18,7 @@ struct TabBarRender : public HorizontalContainerRender {};
 struct TabBar : public HorizontalContainer {
 	SignalT2<int, int> onActiveTabChanged;
 	Signal onEmptied;
+	SignalT<int> onTabRemoved;
 
 	std::weak_ptr<Container> contentBase;
 
@@ -47,6 +48,7 @@ struct TabBar : public HorizontalContainer {
 	void showLastTab();
 
 	std::shared_ptr<TabPage> getPage();
+	std::shared_ptr<TabPage> getPageById(int index);
 
 protected:
 	int currentPage = 0;

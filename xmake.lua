@@ -93,6 +93,7 @@ after_build( function (target)
 		os.cp("./build/$(plat)/$(arch)/$(mode)/librpgpplua.so", "$(curdir)/game-src/lib/librpgpplua.so",
 			{ async = true })
 		os.cp(path.join(target:pkg("luajit"):installdir(), "bin/luajit*"), "$(curdir)/execs/luajit", { async = true })
+		os.cp("$(curdir)/luals", "./build/$(plat)/$(arch)/$(mode)/", { async = true })
 	end
 	if is_plat("windows") then
 		os.cp("$(builddir)/$(plat)/$(arch)/$(mode)/rpgpplua.lib", "$(curdir)/game-src/lib/rpgpplua.lib", { async = true })

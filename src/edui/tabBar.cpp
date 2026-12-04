@@ -166,11 +166,15 @@ std::shared_ptr<TabPage> TabBar::addItem(const std::string &item, int iconId) {
 }
 
 void TabBar::removeItem(int index) {
+	onTabRemoved.invoke(index);
+
 	// remove the page content
+	bool found = false;
 	for (auto pageIt = tabPages.begin(); pageIt != tabPages.end();) {
 		if (pageIt->get()->referId == index) {
 			pageIt->get()->markDelete();
 			pageIt = tabPages.erase(pageIt);
+			found = true;
 			break;
 		} else {
 			pageIt++;
@@ -240,6 +244,15 @@ std::shared_ptr<TabPage> TabBar::getPage() {
 	std::shared_ptr<TabPage> res = nullptr;
 	if (auto sharedBase = contentBase.lock()) {
 		auto widget = sharedBase->getWidgetById(currentPage);
+		res = std::dynamic_pointer_cast<TabPage>(widget);
+	}
+	return res;
+}
+
+std::shared_ptr<TabPage> TabBar::getPageById(int index) {
+	std::shared_ptr<TabPage> res = nullptr;
+	if (auto sharedBase = contentBase.lock()) {
+		auto widget = sharedBase->getWidgetById(index);
 		res = std::dynamic_pointer_cast<TabPage>(widget);
 	}
 	return res;

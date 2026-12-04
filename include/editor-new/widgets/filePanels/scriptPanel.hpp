@@ -17,6 +17,7 @@ public:
 	void init() override;
 	void refresh() override;
 	void saveFile() override;
+	void onClose() override;
 
 private:
 	std::shared_ptr<edui::CodeEdit> textEdit;
