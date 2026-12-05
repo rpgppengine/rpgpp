@@ -5,7 +5,7 @@ if is_plat("switch") then
 	set_arch("arm64")
 end
 
-add_requires("raylib", "nlohmann_json", "luajit", "pugixml", "tree-sitter", "tinyfiledialogs")
+add_requires("raylib", "nlohmann_json", "luajit", "pugixml", "tree-sitter", "tinyfiledialogs", "lua-language-server")
 add_rules("mode.debug", "mode.release")
 set_defaultmode("debug")
 
@@ -84,7 +84,7 @@ end
 set_languages("cxx17")
 add_includedirs("include/", "include/editor-new/")
 add_files("src/editor-new/**.cpp")
-add_packages("tree-sitter", "raylib", "nlohmann_json", "luajit", "pugixml")
+add_packages("tree-sitter", "raylib", "nlohmann_json", "luajit", "pugixml", "lua-language-server")
 add_deps("rpgpp", "edui", "ts-lua")
 after_build( function (target)
 	os.cp("$(curdir)/resources", "./build/$(plat)/$(arch)/$(mode)/", { async = true })

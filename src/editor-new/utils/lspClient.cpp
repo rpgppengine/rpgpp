@@ -12,6 +12,7 @@
 
 #include "editor.hpp"
 #include "edui/codeEdit.hpp"
+#include "edui/textEdit.hpp"
 #include "nlohmann/json_fwd.hpp"
 #include "raylib.h"
 #include "subprocess.h"
@@ -19,6 +20,8 @@
 using namespace editor;
 
 LspClient::LspClient() {
+	writeLuaConfig();
+
 	receive.connect([this](std::string msg) {
 		try {
 			auto res = nlohmann::json::parse(msg);
@@ -37,11 +40,17 @@ void LspClient::start() {
 	std::filesystem::path currentDir = GetWorkingDirectory();
 	std::filesystem::path lspWorkingDir = currentDir / "luals" / "bin";
 	std::filesystem::path lspExecPath = lspWorkingDir / "lua-language-server";
+	std::filesystem::path lspMainPath = currentDir / "luals" / "main.lua";
+	std::filesystem::path luaConfigPath = currentDir / "resources" / "luaconfig" / ".luarc.json";
 
 	std::string workingDirStr = currentDir.string();
 	std::string execPathStr = lspExecPath.string();
+	std::string configStr = luaConfigPath.string();
 
-	const char *cmd[] = {execPathStr.c_str(), nullptr};
+	std::string configArg = "--configpath=" + configStr;
+	const char *cmd[] = {execPathStr.c_str(), configArg.c_str(), nullptr};
+
+	// const char *cmd[] = {execPathStr.c_str(), nullptr};
 
 	int result = subprocess_create(cmd, subprocess_option_search_user_path | subprocess_option_no_window, &process);
 
@@ -80,6 +89,19 @@ void LspClient::unload() {
 	}
 }
 
+void LspClient::writeLuaConfig() {
+	std::filesystem::path currentDir = GetWorkingDirectory();
+	std::filesystem::path luaConfigPath = currentDir / "resources" / "luaconfig" / ".luarc.json";
+	std::filesystem::path workspaceLibrary = currentDir / "resources" / "luadef";
+
+	nlohmann::json j = {{"$schema", "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json"},
+						{"workspace.library", nlohmann::json::array({workspaceLibrary.string()})},
+						{"workspace.checkThirdParty", false},
+						{"runtime.version", "Lua 5.4"}};
+
+	SaveFileText(luaConfigPath.string().c_str(), j.dump().c_str());
+}
+
 std::vector<edui::CodeDiagnostic> &LspClient::getDiagnostics(const std::string &id) { return diagnostics[id]; }
 
 std::map<std::string, std::vector<edui::CodeDiagnostic>> &LspClient::getDiagnosticsMap() { return diagnostics; }
@@ -91,18 +113,28 @@ void LspClient::changeWorkspaceFolder(const std::filesystem::path &dirPath) {
 	nlohmann::json params = {{"event",
 							  {{"added", nlohmann::json::array({{{"uri", uriStr}, {"name", dirPath.filename()}}})},
 							   {"removed", nlohmann::json::array()}}}};
-	writeJsonRpc("workspace/didChangeWorkspaceFolders", params);
+	writeNotification("workspace/didChangeWorkspaceFolders", params);
+}
+
+void LspClient::didChangeConfiguration(const std::filesystem::path &dirPath) {
+	nlohmann::json params = {
+		{"settings",
+		 {{"Lua",
+		   {{"runtime", {{"version", "Lua 5.4"}}},
+			{"workspace", {{"library", nlohmann::json::array({dirPath.string()})}, {"checkThirdParty", false}}},
+			{"diagnostics", {{"globals", nlohmann::json::array()}}}}}}}};
+	writeNotification("workspace/didChangeConfiguration", params);
 }
 
 void LspClient::didOpen(const std::filesystem::path &path, const std::string &text) {
 	std::string uri = TextFormat("file://%s", path.c_str());
-	writeJsonRpc("textDocument/didOpen",
-				 {{"textDocument", {{"uri", uri}, {"languageId", "lua"}, {"version", 1}, {"text", text}}}});
+	writeNotification("textDocument/didOpen",
+					  {{"textDocument", {{"uri", uri}, {"languageId", "lua"}, {"version", 1}, {"text", text}}}});
 	fileVersions[uri] = 1;
 }
 
 void LspClient::didClose(const std::filesystem::path &path) {
-	writeJsonRpc("textDocument/didClose", {{"textDocument", {{"uri", TextFormat("file://%s", path.c_str())}}}});
+	writeNotification("textDocument/didClose", {{"textDocument", {{"uri", TextFormat("file://%s", path.c_str())}}}});
 }
 
 void LspClient::didChange(const std::filesystem::path &path, int startLine, int startChar, int endLine, int endChar,
@@ -128,21 +160,29 @@ void LspClient::didChange(const std::filesystem::path &path, int startLine, int 
 	*/
 	nlohmann::json params = {{"textDocument", {{"uri", uri}, {"version", newVersion}}},
 							 {"contentChanges", nlohmann::json::array({{{"text", newText}}})}};
-	writeJsonRpc("textDocument/didChange", params);
+	writeNotification("textDocument/didChange", params);
 }
 
 void LspClient::willSave(const std::filesystem::path &path, LspDocumentSaveReason saveReason) {
 	std::string pathStr = path.string();
 	std::string uri = TextFormat("file://%s", pathStr.c_str());
 	nlohmann::json params = {{"textDocument", {{"uri", uri}}}, {"reason", static_cast<int>(saveReason)}};
-	writeJsonRpc("textDocument/willSave", params);
+	writeNotification("textDocument/willSave", params);
 }
 
 void LspClient::didSave(const std::filesystem::path &path, const std::string &text) {
 	std::string pathStr = path.string();
 	std::string uri = TextFormat("file://%s", pathStr.c_str());
 	nlohmann::json params = {{"textDocument", {{"uri", uri}}, {"text", text}}};
-	writeJsonRpc("textDocument/didSave", params);
+	writeNotification("textDocument/didSave", params);
+}
+
+void LspClient::requestHover(const std::filesystem::path &path, edui::CursorPosition pos) {
+	std::string pathStr = path.string();
+	std::string uri = TextFormat("file://%s", pathStr.c_str());
+	nlohmann::json params = {{"textDocument", {{"uri", uri}}},
+							 {"position", {{"line", pos.row}, {"character", pos.column}}}};
+	writeRequest("textDocument/hover", params);
 }
 
 void LspClient::outLoop() {
@@ -170,7 +210,8 @@ void LspClient::errLoop() {
 				break;
 			}
 
-			// printf("[LSP] (stderr)\n%s\n", buf);
+			printf("[LSP] (stderr)\n%s\n", buf);
+			std::fflush(stdout);
 		}
 	} catch (...) {
 		TraceLog(TraceLogLevel::LOG_ERROR, "[LSP] Error in LSP stderr reading thread.\n");
@@ -240,52 +281,83 @@ void LspClient::handleMessage(const nlohmann::json &msg) {
 			TraceLog(TraceLogLevel::LOG_INFO, "[LSP] Initialized server %s", serverName.c_str());
 
 			writeInitialized();
+
+			std::filesystem::path libDefs = GetWorkingDirectory();
+			libDefs /= "resources";
+			libDefs /= "luadefs";
+			didChangeConfiguration(libDefs);
 		} else {
-			printf("%s\n", msg.dump().c_str());
+			if (msg.contains("result")) {
+				auto &res = msg["result"];
+				if (res.contains("contents")) {
+					handleHoverResponse(msg);
+				}
+			}
 		}
 	} else {
 		if (msg.contains("method")) {
 			std::string method = msg["method"];
 			nlohmann::json params = msg["params"];
 			if (method == "textDocument/publishDiagnostics") {
-				std::string uri = params["uri"];
-
-				if (diagnostics.count(uri) == 0) {
-					diagnostics[uri] = {};
-				} else {
-					diagnostics[uri].clear();
-				}
-
-				for (auto &obj : params["diagnostics"]) {
-					auto rangeObj = obj["range"];
-
-					edui::DiagnosticRange lspRange;
-					auto startObj = rangeObj["start"];
-					lspRange.start = {startObj["line"], startObj["character"]};
-					auto endObj = rangeObj["end"];
-					lspRange.end = {endObj["line"], endObj["character"]};
-
-					std::string message = obj["message"];
-
-					// printf("[LSP] %s \n", message.c_str());
-
-					edui::CodeDiagnostic diagnostic;
-					diagnostic.uri = uri;
-					diagnostic.message = message;
-					diagnostic.range = lspRange;
-
-					if (obj.contains("severity")) {
-						int severity = obj["severity"];
-						diagnostic.severity = static_cast<edui::DiagnosticSeverity>(severity);
-					}
-
-					diagnostics[uri].push_back(diagnostic);
-				}
-
-				std::fflush(stdout);
+				handlePublishDiagnostics(msg);
 			}
 		}
 	}
+}
+
+void LspClient::handlePublishDiagnostics(const nlohmann::json &msg) {
+	std::string method = msg["method"];
+	nlohmann::json params = msg["params"];
+
+	std::string uri = params["uri"];
+
+	if (diagnostics.count(uri) == 0) {
+		diagnostics[uri] = {};
+	} else {
+		diagnostics[uri].clear();
+	}
+
+	for (auto &obj : params["diagnostics"]) {
+		auto rangeObj = obj["range"];
+
+		edui::DiagnosticRange lspRange;
+		auto startObj = rangeObj["start"];
+		lspRange.start = {startObj["line"], startObj["character"]};
+		auto endObj = rangeObj["end"];
+		lspRange.end = {endObj["line"], endObj["character"]};
+
+		std::string message = obj["message"];
+
+		edui::CodeDiagnostic diagnostic;
+		diagnostic.uri = uri;
+		diagnostic.message = message;
+		diagnostic.range = lspRange;
+
+		if (obj.contains("severity")) {
+			int severity = obj["severity"];
+			diagnostic.severity = static_cast<edui::DiagnosticSeverity>(severity);
+		}
+
+		diagnostics[uri].push_back(diagnostic);
+	}
+}
+
+void LspClient::handleHoverResponse(const nlohmann::json &msg) {
+	auto &res = msg["result"];
+
+	std::string content = res["contents"]["value"];
+
+	edui::DiagnosticRange range;
+	if (res.contains("range")) {
+		auto rangeObj = res["range"];
+
+		auto startObj = rangeObj["start"];
+		range.start = {startObj["line"], startObj["character"]};
+		auto endObj = rangeObj["end"];
+		range.end = {endObj["line"], endObj["character"]};
+	}
+
+	hoverResponse.invoke(content, range);
 }
 
 void LspClient::writeString(const std::string &str) {
@@ -298,8 +370,14 @@ void LspClient::writeString(const std::string &str) {
 
 void LspClient::writeJson(const nlohmann::json &json) { writeString(json.dump()); }
 
-void LspClient::writeJsonRpc(const std::string &method, const nlohmann::json &params) {
+void LspClient::writeNotification(const std::string &method, const nlohmann::json &params) {
 	writeJson({{"jsonrpc", "2.0"}, {"method", method}, {"params", params}});
+}
+
+void LspClient::writeRequest(const std::string &method, const nlohmann::json &params) {
+	int id = nextRequestId;
+	nextRequestId++;
+	writeJson({{"jsonrpc", "2.0"}, {"id", id}, {"method", method}, {"params", params}});
 }
 
 void LspClient::writeInitialize() {
@@ -324,5 +402,5 @@ void LspClient::writeInitialize() {
 
 void LspClient::writeInitialized() {
 	lastMessageType = LSP_INITIALIZED;
-	writeJsonRpc("initialized", nlohmann::json::object());
+	writeNotification("initialized", nlohmann::json::object());
 }

@@ -46,10 +46,42 @@ ScriptPanel::ScriptPanel() {
 		}
 	});
 
+	textEdit->onMouseIdledAt.connect([this](edui::CursorPosition cursorPos) {
+		Editor::getInstance().getResources().getLspClient().requestHover(resource->fullFilePath, cursorPos);
+	});
+
 	statusBar = std::make_shared<edui::Label>();
 	statusBar->setPosition({0, 0}, {1, -edui::EDUI_SECONDARY_HEIGHT});
 	statusBar->setSize({1, 0}, {0, edui::EDUI_SECONDARY_HEIGHT});
 	add(statusBar);
+
+	Editor::getInstance().getResources().getLspClient().hoverResponse.connect(
+		[this](std::string content, edui::DiagnosticRange range) {
+			std::string topKey = "```lua\n";
+			size_t topBegin = content.find(topKey);
+			std::string topEndKey = "```";
+			size_t topEnd = content.find(topEndKey, topBegin + topKey.size());
+
+			std::string top = content.substr(topBegin + topKey.size(), topEnd - (topBegin + topKey.size()));
+			if (top.at(top.size() - 1) == '\n') {
+				top.pop_back();
+			}
+
+			std::string bottomKey = "\n\n---\n\n";
+			size_t bottomBegin = content.find(bottomKey);
+
+			std::string bottom = "";
+			if (bottomBegin != content.npos) {
+				bottom = content.substr(bottomBegin + bottomKey.size());
+			}
+
+			std::string final = top;
+			if (!bottom.empty()) {
+				final = final.append("\n---\n" + bottom);
+			}
+
+			textEdit->showHoverInfo(final, range);
+		});
 }
 
 void ScriptPanel::update() {

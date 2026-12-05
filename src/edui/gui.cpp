@@ -98,7 +98,7 @@ void Gui::processVector(std::vector<std::shared_ptr<Widget>> &vec) {
 				continue;
 			}
 
-			if (!widget->deleteFlag && !deferFlag) {
+			if (!widget->deleteFlag && !deferFlag && widget->visible) {
 				processWidget(widget);
 			}
 

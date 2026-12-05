@@ -12,6 +12,7 @@
 #include "edui/textEdit.hpp"
 #include "edui/tooltip.hpp"
 #include "raylib.h"
+#include "signal.hpp"
 #include "tree_sitter/api.h"
 #include "tree_sitter/ts_node.hpp"
 #include "tree_sitter/ts_parser.hpp"
@@ -39,6 +40,8 @@ struct CodeDiagnostic {
 struct CodeEditRender : public TextEditRender {};
 
 struct CodeEdit : public TextEdit {
+	SignalT<CursorPosition> onMouseIdledAt;
+
 	ts::Parser tsParser;
 	ts::Tree tsTree;
 
@@ -46,6 +49,8 @@ struct CodeEdit : public TextEdit {
 	std::string diagnosticUri = "";
 
 	CodeEdit();
+	void update() override;
+
 	void applyTheme(const mINI::INIStructure &struc) override;
 
 	void mouseMoved(Vector2 mousePos, Vector2 relative) override;
@@ -55,6 +60,8 @@ struct CodeEdit : public TextEdit {
 	TextEditQuery replaceText(size_t startByte, size_t oldEndByte, std::string_view replacement,
 							  bool invoke = true) override;
 	void replaceAll(std::string_view find, std::string_view replacement, bool invoke = true) override;
+
+	void showHoverInfo(std::string content, DiagnosticRange range);
 
 protected:
 	void drawText(Vector2 textBegin) override;
@@ -72,6 +79,11 @@ private:
 
 	Rectangle lastTooltipRect = {0, 0, 0, 0};
 	std::weak_ptr<Tooltip> tooltip;
+
+	bool mouseIdled = false;
+	bool hoverInfoShown = false;
+	PosRange hoverInfoRange;
+	std::shared_ptr<Tooltip> hoverTooltip;
 };
 }  // namespace edui
 

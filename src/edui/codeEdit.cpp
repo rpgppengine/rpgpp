@@ -12,6 +12,7 @@
 #include "edui/gui.hpp"
 #include "edui/textEdit.hpp"
 #include "raylib.h"
+#include "raymath.h"
 #include "tooltip.hpp"
 #include "tree-sitter-lua.h"
 #include "tree_sitter/api.h"
@@ -71,6 +72,20 @@ CodeEdit::CodeEdit() : TextEdit() {
 	tsTree = nullptr;
 }
 
+void CodeEdit::update() {
+	TextEdit::update();
+
+	if (mouseIsInRect()) {
+		auto mouseDelta = GetMouseDelta();
+		if (Vector2Equals(mouseDelta, Vector2Zero()) && !mouseIdled) {
+			mouseIdled = true;
+
+			auto mouseCursorPos = getPositionFromMouse();
+			onMouseIdledAt.invoke(mouseCursorPos);
+		}
+	}
+}
+
 void CodeEdit::applyTheme(const mINI::INIStructure &struc) {
 	TextEdit::applyTheme(struc);
 	highlighter.colors.applyTheme(struc);
@@ -83,6 +98,14 @@ void CodeEdit::applyTheme(const mINI::INIStructure &struc) {
 }
 
 void CodeEdit::mouseMoved(Vector2 mousePos, Vector2 relative) {
+	TextEdit::mouseMoved(mousePos, relative);
+
+	mouseIdled = false;
+	hoverInfoShown = false;
+	if (hoverTooltip != nullptr) {
+		hoverTooltip->visible = false;
+	}
+
 	if (lastTooltipRect.x > 0) {
 		if (!CheckCollisionPointRec(mousePos, lastTooltipRect)) {
 			if (auto sharedTooltip = tooltip.lock()) {
@@ -164,6 +187,26 @@ void CodeEdit::replaceAll(std::string_view find, std::string_view replacement, b
 	auto node = tsTree.rootNode();
 	auto byteMap = prepareByteMap();
 	traverse(node, byteMap);
+}
+
+void CodeEdit::showHoverInfo(std::string content, DiagnosticRange range) {
+	hoverInfoShown = true;
+
+	hoverInfoRange.start.row = range.start.line;
+	hoverInfoRange.start.column = range.start.character;
+	hoverInfoRange.end.row = range.end.line;
+	hoverInfoRange.end.column = range.end.character;
+
+	if (hoverTooltip == nullptr) {
+		hoverTooltip = std::make_shared<Tooltip>();
+	}
+
+	hoverTooltip->visible = true;
+	auto posRangeRect = getPosRangeRect(hoverInfoRange);
+	hoverTooltip->setPosition({0, static_cast<int>(posRangeRect.x)},
+							  {0, static_cast<int>(posRangeRect.y + posRangeRect.height)});
+	hoverTooltip->setText(content);
+	Gui::instance->add(hoverTooltip, layerId + 1);
 }
 
 void CodeEdit::traverse(ts::Node &node, std::vector<size_t> &byteMap) {
@@ -298,7 +341,7 @@ void CodeEdit::drawText(Vector2 textBegin) {
 					break;
 			}
 
-			auto rect = drawPosRangeUnderline(posRange, ORANGE);
+			auto rect = drawPosRangeUnderline(posRange, Fade(color, 0.8f));
 
 			if (CheckCollisionPointRec(GetMousePosition(), rect)) {
 				if (this->tooltip.expired()) {
@@ -313,5 +356,9 @@ void CodeEdit::drawText(Vector2 textBegin) {
 				}
 			}
 		}
+	}
+
+	if (hoverInfoShown && (hoverInfoRange.start.row >= firstLine && hoverInfoRange.start.row <= lastLine)) {
+		drawPosRange(hoverInfoRange, Fade(BLUE, 0.3f));
 	}
 }

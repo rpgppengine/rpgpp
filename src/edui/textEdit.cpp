@@ -146,6 +146,33 @@ size_t TextEdit::getCharPos() { return charPos; }
 
 CursorPosition TextEdit::getCursorPos() { return cursorPos; }
 
+Rectangle TextEdit::getPosRangeRect(PosRange range) {
+	auto &rend = render->as<TextEditRender>();
+	float totalFontSize = rend.fontSize > 0 ? rend.fontSize : Gui::instance->labelFontSize;
+	float spacing = rend.spacing > 0 ? rend.spacing : Gui::instance->fontSpacing;
+
+	int row = range.start.row;
+	int startByte = lineStarts[row];
+	int endByte = (lineStarts.size() > (row + 1)) ? lineStarts[row + 1] : text.size();
+
+	std::string_view lineView(text.data() + startByte, endByte - startByte);
+	auto bytes = CodepointsToCharsRange(lineView, range.start.column, range.end.column);
+
+	if (bytes.start >= lineView.size()) return {};
+	if (bytes.end >= lineView.size()) return {};
+
+	std::string subA(lineView.substr(0, bytes.start));
+	Vector2 measureA = MeasureTextEx(*rend.font, subA.c_str(), totalFontSize, spacing);
+
+	std::string subB(lineView.substr(bytes.start, bytes.end - bytes.start));
+	Vector2 measureB = MeasureTextEx(*rend.font, subB.c_str(), totalFontSize, spacing);
+
+	Rectangle selectionRect = {(getTextBeginPos().x + measureA.x - scissorX),
+							   (getTextBeginPos().y + ((totalFontSize + 2) * range.start.row) - scissorY), (measureB.x),
+							   (totalFontSize + 2)};
+	return selectionRect;
+}
+
 void TextEdit::update() {
 	if (debounce > 0) {
 		debounce--;
@@ -214,56 +241,12 @@ void TextEdit::draw() {
 }
 
 void TextEdit::drawPosRange(PosRange range, Color color) {
-	auto &rend = render->as<TextEditRender>();
-	float totalFontSize = rend.fontSize > 0 ? rend.fontSize : Gui::instance->labelFontSize;
-	float spacing = rend.spacing > 0 ? rend.spacing : Gui::instance->fontSpacing;
-
-	int row = range.start.row;
-	int startByte = lineStarts[row];
-	int endByte = (lineStarts.size() > (row + 1)) ? lineStarts[row + 1] : text.size();
-
-	std::string_view lineView(text.data() + startByte, endByte - startByte);
-	auto bytes = CodepointsToCharsRange(lineView, range.start.column, range.end.column);
-
-	std::string subA(lineView.substr(0, bytes.start));
-	Vector2 measureA = MeasureTextEx(*rend.font, subA.c_str(), totalFontSize, spacing);
-
-	std::string subB(lineView.substr(bytes.start, bytes.end - bytes.start));
-	Vector2 measureB = MeasureTextEx(*rend.font, subB.c_str(), totalFontSize, spacing);
-
-	Rectangle selectionRect = {(getTextBeginPos().x + measureA.x - scissorX),
-							   (getTextBeginPos().y + ((totalFontSize + 2) * range.start.row) - scissorY), (measureB.x),
-							   (totalFontSize + 2)};
+	Rectangle selectionRect = getPosRangeRect(range);
 	DrawRectangleRec(selectionRect, color);
 }
 
 Rectangle TextEdit::drawPosRangeUnderline(PosRange range, Color color) {
-	if (range.start.row >= lineStarts.size()) return {0, 0, 0, 0};
-	if (range.end.row >= lineStarts.size()) return {0, 0, 0, 0};
-
-	auto &rend = render->as<TextEditRender>();
-	float totalFontSize = rend.fontSize > 0 ? rend.fontSize : Gui::instance->labelFontSize;
-	float spacing = rend.spacing > 0 ? rend.spacing : Gui::instance->fontSpacing;
-
-	int row = range.start.row;
-	int startByte = lineStarts[row];
-	int endByte = (lineStarts.size() > (row + 1)) ? lineStarts[row + 1] : text.size();
-
-	std::string_view lineView(text.data() + startByte, endByte - startByte);
-	auto bytes = CodepointsToCharsRange(lineView, range.start.column, range.end.column);
-
-	std::string subA(lineView.substr(0, bytes.start));
-	Vector2 measureA = MeasureTextEx(*rend.font, subA.c_str(), totalFontSize, spacing);
-
-	if (bytes.start >= lineView.size()) return {};
-	if (bytes.end >= lineView.size()) return {};
-
-	std::string subB(lineView.substr(bytes.start, bytes.end - bytes.start));
-	Vector2 measureB = MeasureTextEx(*rend.font, subB.c_str(), totalFontSize, spacing);
-
-	Rectangle selectionRect = {(getTextBeginPos().x + measureA.x - scissorX),
-							   (getTextBeginPos().y + ((totalFontSize + 2) * range.start.row) - scissorY), (measureB.x),
-							   (totalFontSize + 2)};
+	Rectangle selectionRect = getPosRangeRect(range);
 	Rectangle cover = selectionRect;
 	selectionRect.y += selectionRect.height - 4;
 	selectionRect.height = 4;
@@ -662,7 +645,7 @@ PosRange TextEdit::normalizeSelection() {
 	return result;
 }
 
-void TextEdit::drawSelectionLine(PosRange range) { drawPosRangeUnderline(range, Fade(GRAY, 0.5f)); }
+void TextEdit::drawSelectionLine(PosRange range) { drawPosRange(range, Fade(GRAY, 0.5f)); }
 
 void TextEdit::drawSelection() {
 	auto &rend = render->as<TextEditRender>();

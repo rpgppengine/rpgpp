@@ -80,6 +80,7 @@ struct TextEdit : public Widget {
 	bool findFromLast(size_t n, std::string_view str);
 	size_t getCharPos();
 	CursorPosition getCursorPos();
+	Rectangle getPosRangeRect(PosRange range);
 
 	virtual TextEditQuery replaceText(size_t startByte, size_t oldEndByte, std::string_view replacement,
 									  bool invoke = true);
