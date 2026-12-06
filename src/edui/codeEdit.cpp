@@ -4,11 +4,14 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <iterator>
 #include <memory>
 #include <string>
 #include <vector>
 
+#include "button.hpp"
+#include "dropdownList.hpp"
 #include "edui/gui.hpp"
 #include "edui/textEdit.hpp"
 #include "raylib.h"
@@ -68,6 +71,12 @@ CodeEdit::CodeEdit() : TextEdit() {
 	render = std::make_unique<edui::CodeEditRender>();
 	render->padding = 2;
 
+	completionList = std::make_shared<DropdownList>();
+	completionList->visible = false;
+	completionList->destroyOnSelect = false;
+	completionList->setSize({0, 240}, {0, 240});
+	completionList->onValueChanged.connect([this](int item) { insertCompletion(item); });
+
 	tsParser.setLanguage(tree_sitter_lua());
 	tsTree = nullptr;
 }
@@ -83,6 +92,15 @@ void CodeEdit::update() {
 			auto mouseCursorPos = getPositionFromMouse();
 			onMouseIdledAt.invoke(mouseCursorPos);
 		}
+	}
+
+	if (completionList->visible) {
+		Rectangle rect = {0, 0, static_cast<float>(GetScreenWidth()), static_cast<float>(GetScreenHeight())};
+		completionList->calcRect(rect);
+
+		completionList->update();
+
+		processPseudoChild(Gui::instance, completionList);
 	}
 }
 
@@ -113,6 +131,16 @@ void CodeEdit::mouseMoved(Vector2 mousePos, Vector2 relative) {
 			}
 			lastTooltipRect = {0, 0, 0, 0};
 		}
+	}
+}
+
+void CodeEdit::leftMouseClicked() {
+	if (!completionList->visible && !completionList->mouseIsInRect()) {
+		TextEdit::leftMouseClicked();
+	}
+	if (completionList->visible && !completionList->mouseIsInRect()) {
+		completionList->visible = false;
+		TextEdit::leftMouseClicked();
 	}
 }
 
@@ -209,6 +237,18 @@ void CodeEdit::showHoverInfo(std::string content, DiagnosticRange range) {
 	Gui::instance->add(hoverTooltip, layerId + 1);
 }
 
+void CodeEdit::showCompletions(std::vector<CodeCompletion> &list) {
+	completionList->deleteChildren();
+	completionList->visible = true;
+	for (auto &item : list) {
+		completionList->addItem(item.label);
+	}
+
+	this->completions = list;
+}
+
+void CodeEdit::setTriggerChars(std::vector<char> &chars) { this->triggerChars = chars; }
+
 void CodeEdit::traverse(ts::Node &node, std::vector<size_t> &byteMap) {
 	auto &rend = render->as<CodeEditRender>();
 
@@ -279,6 +319,27 @@ std::vector<size_t> CodeEdit::prepareByteMap() {
 	return byteMap;
 }
 
+void CodeEdit::insertCompletion(int id) {
+	auto charPos = calcCharPos(cursorPos.row, cursorPos.column);
+	charPos--;
+
+	size_t oldPos = charPos;
+	size_t curr = charPos;
+	while (curr >= 0) {
+		auto &charAt = text.at(curr);
+		if (charAt == ' ') {
+			oldPos = curr;
+			break;
+		}
+		if (std::find(triggerChars.begin(), triggerChars.end(), charAt) != triggerChars.end()) {
+			oldPos = curr;
+			break;
+		}
+		curr--;
+	}
+	replaceText(oldPos + 1, charPos + 1, completions[id].textEdit.replacement);
+}
+
 void CodeEdit::drawText(Vector2 textBegin) {
 	auto &rend = render->as<TextEditRender>();
 
@@ -312,6 +373,7 @@ void CodeEdit::drawText(Vector2 textBegin) {
 		DrawTextCode(*rend.font, lineStr.c_str(), linePos, totalFontSize, spacing, vecIt);
 	}
 
+	// diagnostics
 	if (diagnosticsVec == nullptr) return;
 	if (diagnosticsVec->count(diagnosticUri) == 0) return;
 
@@ -358,7 +420,38 @@ void CodeEdit::drawText(Vector2 textBegin) {
 		}
 	}
 
+	// hovered item
 	if (hoverInfoShown && (hoverInfoRange.start.row >= firstLine && hoverInfoRange.start.row <= lastLine)) {
 		drawPosRange(hoverInfoRange, Fade(BLUE, 0.3f));
 	}
+
+	// completion list
+	if (completionList->visible) {
+		int startByte = lineStarts[cursorPos.row];
+		int endByte = charPos;
+		std::string lineStr(text.data() + startByte, endByte - startByte);
+
+		auto measure = MeasureTextEx(*rend.font, lineStr.c_str(), totalFontSize, spacing);
+		Vector2 listPos = {textBegin.x + measure.x, textBegin.y + ((cursorPos.row + 1) * lineHeight)};
+
+		completionList->setPosition({0, static_cast<int>(listPos.x)}, {0, static_cast<int>(listPos.y)});
+		completionList->draw();
+	}
+}
+
+void CodeEdit::handleArrowKeys(KeyboardKey key) {
+	switch (key) {
+		case KEY_LEFT:
+		case KEY_RIGHT:
+		case KEY_UP:
+		case KEY_DOWN: {
+			if (completionList->visible) {
+				completionList->visible = false;
+			}
+		} break;
+		default:
+			break;
+	}
+
+	TextEdit::handleArrowKeys(key);
 }

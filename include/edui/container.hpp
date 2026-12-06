@@ -46,7 +46,7 @@ struct Container : public Widget {
 	/* Get a child, identified by referId. */
 	std::shared_ptr<Widget> getWidgetById(int referId);
 	void markDelete() override;
-	void deleteChildren();
+	virtual void deleteChildren();
 
 	void setLayerId(int layerId);
 	void setVisible(bool visible);

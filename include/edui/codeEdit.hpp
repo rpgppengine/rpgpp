@@ -8,6 +8,7 @@
 #include <string_view>
 #include <vector>
 
+#include "dropdownList.hpp"
 #include "edui/syntaxHighlighter.hpp"
 #include "edui/textEdit.hpp"
 #include "edui/tooltip.hpp"
@@ -37,6 +38,11 @@ struct CodeDiagnostic {
 	DiagnosticSeverity severity = DIAGNOSTIC_WARNING;
 };
 
+struct CodeCompletion {
+	std::string label;
+	TextEditQuery textEdit;
+};
+
 struct CodeEditRender : public TextEditRender {};
 
 struct CodeEdit : public TextEdit {
@@ -48,12 +54,15 @@ struct CodeEdit : public TextEdit {
 	std::map<std::string, std::vector<CodeDiagnostic>> *diagnosticsVec = nullptr;
 	std::string diagnosticUri = "";
 
+	std::shared_ptr<DropdownList> completionList = nullptr;
+
 	CodeEdit();
 	void update() override;
 
 	void applyTheme(const mINI::INIStructure &struc) override;
 
 	void mouseMoved(Vector2 mousePos, Vector2 relative) override;
+	void leftMouseClicked() override;
 
 	void setText(const std::string &newText) override;
 
@@ -62,9 +71,12 @@ struct CodeEdit : public TextEdit {
 	void replaceAll(std::string_view find, std::string_view replacement, bool invoke = true) override;
 
 	void showHoverInfo(std::string content, DiagnosticRange range);
+	void showCompletions(std::vector<CodeCompletion> &list);
+	void setTriggerChars(std::vector<char> &chars);
 
 protected:
 	void drawText(Vector2 textBegin) override;
+	void handleArrowKeys(KeyboardKey key) override;
 
 private:
 	SyntaxHighlighter highlighter;
@@ -84,6 +96,10 @@ private:
 	bool hoverInfoShown = false;
 	PosRange hoverInfoRange;
 	std::shared_ptr<Tooltip> hoverTooltip;
+
+	std::vector<char> triggerChars = {};
+	std::vector<CodeCompletion> completions = {};
+	void insertCompletion(int id);
 };
 }  // namespace edui
 

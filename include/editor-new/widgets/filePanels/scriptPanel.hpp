@@ -24,6 +24,7 @@ private:
 	std::shared_ptr<edui::Label> statusBar;
 	std::shared_ptr<TextFindWindow> window;
 
+	bool requestEnable = true;
 	void openWindow();
 };
 }  // namespace editor

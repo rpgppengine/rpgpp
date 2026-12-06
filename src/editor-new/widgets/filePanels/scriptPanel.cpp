@@ -2,6 +2,8 @@
 
 #include <cstddef>
 #include <memory>
+#include <string_view>
+#include <vector>
 
 #include "commands/textEditCommand.hpp"
 #include "commands/textEditReplaceAllCommand.hpp"
@@ -23,6 +25,7 @@ ScriptPanel::ScriptPanel() {
 	textEdit->setSize({1, 0}, {1, -edui::EDUI_SECONDARY_HEIGHT});
 	textEdit->showLineNumbers();
 	add(textEdit);
+	this->textEdit->setTriggerChars(Editor::getInstance().getResources().getLspClient().triggerChars);
 
 	textEdit->onTextEdit.connect([this](edui::TextEditQuery a, edui::TextEditQuery b) {
 		auto cmd = std::make_unique<TextEditCommand>();
@@ -33,6 +36,34 @@ ScriptPanel::ScriptPanel() {
 		Editor::getInstance().getResources().getLspClient().didChange(
 			resource->fullFilePath, b.beforeCursor.row, b.beforeCursor.column, b.afterCursor.row, b.afterCursor.column,
 			std::string(this->textEdit->getText()));
+
+		const char &charAt = textEdit->getText().at(textEdit->getCharPos() - 1);
+		printf("%i \n", charAt);
+		auto cursorPos = textEdit->getCursorPos();
+
+		if (requestEnable) {
+			if (charAt >= 65 && charAt <= 90) {
+				Editor::getInstance().getResources().getLspClient().requestCompletion(resource->fullFilePath,
+																					  cursorPos);
+				requestEnable = false;
+			}
+			if (charAt >= 97 && charAt <= 122) {
+				Editor::getInstance().getResources().getLspClient().requestCompletion(resource->fullFilePath,
+																					  cursorPos);
+				requestEnable = false;
+			}
+			auto &triggerCharsVec = Editor::getInstance().getResources().getLspClient().triggerChars;
+			if (std::find(triggerCharsVec.begin(), triggerCharsVec.end(), charAt) != triggerCharsVec.end()) {
+				printf("%c \n", charAt);
+				Editor::getInstance().getResources().getLspClient().requestCompletion(resource->fullFilePath,
+																					  cursorPos);
+				requestEnable = false;
+			}
+
+			if (!requestEnable) {
+				textEdit->completionList->visible = false;
+			}
+		}
 	});
 	textEdit->onReplacedAll.connect([this](edui::TextEditReplaceAll query) {
 		auto cmd = std::make_unique<TextEditReplaceAllCommand>();
@@ -49,6 +80,18 @@ ScriptPanel::ScriptPanel() {
 	textEdit->onMouseIdledAt.connect([this](edui::CursorPosition cursorPos) {
 		Editor::getInstance().getResources().getLspClient().requestHover(resource->fullFilePath, cursorPos);
 	});
+	/*
+	textEdit->onCharEnter.connect([this](int codepoint, std::string_view str) {
+		auto cursorPos = textEdit->getCursorPos();
+
+		if (codepoint >= 65 && codepoint <= 90) {
+			Editor::getInstance().getResources().getLspClient().requestCompletion(resource->fullFilePath, cursorPos);
+		}
+		if (codepoint >= 97 && codepoint <= 122) {
+			Editor::getInstance().getResources().getLspClient().requestCompletion(resource->fullFilePath, cursorPos);
+		}
+	});
+	*/
 
 	statusBar = std::make_shared<edui::Label>();
 	statusBar->setPosition({0, 0}, {1, -edui::EDUI_SECONDARY_HEIGHT});
@@ -57,6 +100,8 @@ ScriptPanel::ScriptPanel() {
 
 	Editor::getInstance().getResources().getLspClient().hoverResponse.connect(
 		[this](std::string content, edui::DiagnosticRange range) {
+			if (!this->visible) return;
+
 			std::string topKey = "```lua\n";
 			size_t topBegin = content.find(topKey);
 			std::string topEndKey = "```";
@@ -82,6 +127,8 @@ ScriptPanel::ScriptPanel() {
 
 			textEdit->showHoverInfo(final, range);
 		});
+	Editor::getInstance().getResources().getLspClient().completionResponse.connect(
+		[this](std::vector<edui::CodeCompletion> list) { textEdit->showCompletions(list); });
 }
 
 void ScriptPanel::update() {
@@ -90,6 +137,10 @@ void ScriptPanel::update() {
 	auto cursorPos = textEdit->getCursorPos();
 	auto text = TextFormat("%i:%i", cursorPos.row + 1, cursorPos.column + 1);
 	statusBar->setText(text);
+
+	if (!requestEnable) {
+		requestEnable = true;
+	}
 }
 
 void ScriptPanel::init() {

@@ -41,11 +41,20 @@ void DropdownList::addItem(const std::string &item, int scale) {
 	int curr = idx;
 	newButton->onClicked.connect([this, curr] {
 		onValueChanged.invoke(curr);
-		markDelete();
+		if (destroyOnSelect) {
+			markDelete();
+		} else {
+			visible = false;
+		}
 	});
 
 	idx++;
 
 	add(newButton);
 	translate();
+}
+
+void DropdownList::deleteChildren() {
+	VerticalContainer::deleteChildren();
+	idx = 0;
 }

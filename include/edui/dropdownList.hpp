@@ -15,11 +15,14 @@ struct DropdownList : public VerticalContainer {
 
 	int idx = 0;
 	bool translated = true;
+	bool destroyOnSelect = true;
 
 	DropdownList();
 	void translate() override;
 
 	void addItem(const std::string &item, int scale = 1);
+
+	void deleteChildren() override;
 };
 }  // namespace edui
 

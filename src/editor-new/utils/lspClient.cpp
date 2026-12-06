@@ -97,6 +97,7 @@ void LspClient::writeLuaConfig() {
 	nlohmann::json j = {{"$schema", "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json"},
 						{"workspace.library", nlohmann::json::array({workspaceLibrary.string()})},
 						{"workspace.checkThirdParty", false},
+						{"hover.previewFields", 0},
 						{"runtime.version", "Lua 5.4"}};
 
 	SaveFileText(luaConfigPath.string().c_str(), j.dump().c_str());
@@ -183,6 +184,14 @@ void LspClient::requestHover(const std::filesystem::path &path, edui::CursorPosi
 	nlohmann::json params = {{"textDocument", {{"uri", uri}}},
 							 {"position", {{"line", pos.row}, {"character", pos.column}}}};
 	writeRequest("textDocument/hover", params);
+}
+
+void LspClient::requestCompletion(const std::filesystem::path &path, edui::CursorPosition pos) {
+	std::string pathStr = path.string();
+	std::string uri = TextFormat("file://%s", pathStr.c_str());
+	nlohmann::json params = {{"textDocument", {{"uri", uri}}},
+							 {"position", {{"line", pos.row}, {"character", pos.column}}}};
+	writeRequest("textDocument/completion", params);
 }
 
 void LspClient::outLoop() {
@@ -277,6 +286,15 @@ void LspClient::handleMessage(const nlohmann::json &msg) {
 	if (msg.contains("id")) {
 		int id = msg["id"];
 		if (id == 1 && !msg.contains("method")) {
+			triggerChars.clear();
+
+			auto &triggerCharsObj = msg["result"]["capabilities"]["completionProvider"]["triggerCharacters"];
+			for (auto &triggerCharObj : triggerCharsObj) {
+				std::string str = triggerCharObj;
+				char c = str.front();
+				this->triggerChars.push_back(c);
+			}
+
 			std::string serverName = msg["result"]["serverInfo"]["name"];
 			TraceLog(TraceLogLevel::LOG_INFO, "[LSP] Initialized server %s", serverName.c_str());
 
@@ -291,6 +309,43 @@ void LspClient::handleMessage(const nlohmann::json &msg) {
 				auto &res = msg["result"];
 				if (res.contains("contents")) {
 					handleHoverResponse(msg);
+				}
+				if (res.contains("items")) {
+					printf("got completion list: %s\n\n", res.dump().c_str());
+					std::fflush(stdout);
+
+					std::vector<edui::CodeCompletion> completions;
+					auto &itemsObj = res["items"];
+					for (auto &itemObj : itemsObj) {
+						edui::CodeCompletion completion;
+						completion.label = itemObj["label"];
+						completion.textEdit.replacement = completion.label;
+
+						if (itemObj.contains("textEdit")) {
+							auto &textEditObj = itemObj["textEdit"];
+
+							if (textEditObj.contains("range")) {
+								auto &start = textEditObj["range"]["start"];
+								auto &end = textEditObj["range"]["end"];
+
+								completion.textEdit.beforeCursor.row = start["line"];
+								completion.textEdit.beforeCursor.column = start["character"];
+
+								completion.textEdit.afterCursor.row = end["line"];
+								completion.textEdit.afterCursor.column = end["character"];
+							}
+
+							completion.textEdit.replacement = textEditObj["newText"];
+						}
+
+						if (itemObj.contains("insertText")) {
+							completion.textEdit.replacement = itemObj["insertText"];
+						}
+
+						completions.push_back(completion);
+					}
+
+					completionResponse.invoke(completions);
 				}
 			}
 		}

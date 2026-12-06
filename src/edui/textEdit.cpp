@@ -995,6 +995,7 @@ void TextEdit::charEntered(int codepoint, std::string_view str) {
 	}
 
 	Widget::charEntered(codepoint, str);
+	onCharEnter.invoke(codepoint, str);
 }
 
 void TextEdit::scrolled(float mouseWheel) {

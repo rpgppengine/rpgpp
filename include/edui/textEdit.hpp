@@ -62,6 +62,7 @@ struct TextEdit : public Widget {
 	SignalT2<TextEditQuery, TextEditQuery> onTextEdit;
 	SignalT<TextEditReplaceAll> onReplacedAll;
 	SignalT2<KeyboardKey, KeyModifier> onKeyPress;
+	SignalT2<int, std::string_view> onCharEnter;
 
 	std::shared_ptr<edui::VerticalScrollbar> scrollbar;
 
@@ -162,7 +163,7 @@ protected:
 	void replaceSelection(std::string_view str);
 	void setOffset();
 
-	void handleArrowKeys(KeyboardKey key);
+	virtual void handleArrowKeys(KeyboardKey key);
 	virtual void handleDeletionKeys(KeyboardKey key);
 	virtual void handleEnterTab(KeyboardKey key);
 	virtual void handleSelectionKeys(KeyboardKey key, KeyModifier mod);

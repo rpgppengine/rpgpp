@@ -27,6 +27,9 @@ class LspClient {
 public:
 	edui::Signal publishedDiagnostics;
 	edui::SignalT2<std::string, edui::DiagnosticRange> hoverResponse;
+	edui::SignalT<std::vector<edui::CodeCompletion>> completionResponse;
+
+	std::vector<char> triggerChars = {};
 
 	LspClient();
 	~LspClient();
@@ -42,6 +45,7 @@ public:
 	void willSave(const std::filesystem::path &path, LspDocumentSaveReason saveReason = LSPSAVEREASON_MANUAL);
 	void didSave(const std::filesystem::path &path, const std::string &text);
 	void requestHover(const std::filesystem::path &path, edui::CursorPosition pos);
+	void requestCompletion(const std::filesystem::path &path, edui::CursorPosition pos);
 
 	std::vector<edui::CodeDiagnostic> &getDiagnostics(const std::string &id);
 	std::map<std::string, std::vector<edui::CodeDiagnostic>> &getDiagnosticsMap();
