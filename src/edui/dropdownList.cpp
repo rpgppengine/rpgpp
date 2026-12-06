@@ -29,8 +29,6 @@ void DropdownList::addItem(const std::string &item, int scale) {
 	auto newButton = std::make_shared<edui::Button>();
 	newButton->translationId = item;
 
-	float fontSize = Gui::instance->labelFontSize;
-
 	newButton->setSize({1, 0}, {0, static_cast<int>(EDUI_SECONDARY_HEIGHT)});
 	newButton->setText(item);
 	newButton->render->padding = 2;

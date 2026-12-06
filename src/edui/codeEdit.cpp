@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "button.hpp"
+#include "codeCompletionList.hpp"
 #include "dropdownList.hpp"
 #include "edui/gui.hpp"
 #include "edui/textEdit.hpp"
@@ -71,11 +72,10 @@ CodeEdit::CodeEdit() : TextEdit() {
 	render = std::make_unique<edui::CodeEditRender>();
 	render->padding = 2;
 
-	completionList = std::make_shared<DropdownList>();
+	completionList = std::make_shared<CodeCompletionList>();
 	completionList->visible = false;
-	completionList->destroyOnSelect = false;
 	completionList->setSize({0, 240}, {0, 240});
-	completionList->onValueChanged.connect([this](int item) { insertCompletion(item); });
+	completionList->onItemClicked.connect([this](int item) { insertCompletion(item); });
 
 	tsParser.setLanguage(tree_sitter_lua());
 	tsTree = nullptr;
@@ -159,6 +159,8 @@ void CodeEdit::setText(const std::string &newText) {
 }
 
 TextEditQuery CodeEdit::replaceText(size_t startByte, size_t oldEndByte, std::string_view replacement, bool invoke) {
+	completionList->visible = false;
+
 	TSInputEdit edit;
 	edit.start_byte = startByte;
 	edit.old_end_byte = oldEndByte;
@@ -240,6 +242,7 @@ void CodeEdit::showHoverInfo(std::string content, DiagnosticRange range) {
 void CodeEdit::showCompletions(std::vector<CodeCompletion> &list) {
 	completionList->deleteChildren();
 	completionList->visible = true;
+	completionList->resetScroll();
 	for (auto &item : list) {
 		completionList->addItem(item.label);
 	}
@@ -325,19 +328,23 @@ void CodeEdit::insertCompletion(int id) {
 
 	size_t oldPos = charPos;
 	size_t curr = charPos;
-	while (curr >= 0) {
+	do {
 		auto &charAt = text.at(curr);
 		if (charAt == ' ') {
-			oldPos = curr;
+			oldPos = curr + 1;
 			break;
 		}
 		if (std::find(triggerChars.begin(), triggerChars.end(), charAt) != triggerChars.end()) {
+			oldPos = curr + 1;
+			break;
+		}
+		if (curr == 0) {
 			oldPos = curr;
 			break;
 		}
 		curr--;
-	}
-	replaceText(oldPos + 1, charPos + 1, completions[id].textEdit.replacement);
+	} while (curr >= 0 && curr <= text.size());
+	replaceText(oldPos, charPos + 1, completions[id].textEdit.replacement);
 }
 
 void CodeEdit::drawText(Vector2 textBegin) {
@@ -411,7 +418,7 @@ void CodeEdit::drawText(Vector2 textBegin) {
 					auto tooltip = std::make_shared<Tooltip>();
 					tooltip->rect = rect;
 					tooltip->setText(item.message);
-					tooltip->setPosition({0, static_cast<int>(mousePos.x)}, {0, static_cast<int>(mousePos.y)});
+					tooltip->setPosition({0, static_cast<int>(rect.x)}, {0, static_cast<int>(rect.y)});
 					this->tooltip = tooltip;
 					this->lastTooltipRect = rect;
 					Gui::instance->add(tooltip, layerId + 1);
@@ -440,18 +447,37 @@ void CodeEdit::drawText(Vector2 textBegin) {
 }
 
 void CodeEdit::handleArrowKeys(KeyboardKey key) {
-	switch (key) {
-		case KEY_LEFT:
-		case KEY_RIGHT:
-		case KEY_UP:
-		case KEY_DOWN: {
-			if (completionList->visible) {
-				completionList->visible = false;
-			}
-		} break;
-		default:
-			break;
+	if (completionList->visible) {
+		switch (key) {
+			case KEY_LEFT:
+			case KEY_RIGHT: {
+				if (completionList->visible) {
+					completionList->visible = false;
+				}
+				TextEdit::handleArrowKeys(key);
+			} break;
+			case KEY_UP: {
+				completionList->setCurrentToPrevious();
+			} break;
+			case KEY_DOWN: {
+				completionList->setCurrentToNext();
+			} break;
+			default:
+				break;
+		}
+	} else {
+		TextEdit::handleArrowKeys(key);
 	}
+}
 
-	TextEdit::handleArrowKeys(key);
+void CodeEdit::handleEnterTab(KeyboardKey key) {
+	if (completionList->visible) {
+		if (key == KEY_ENTER || key == KEY_TAB) {
+			int id = completionList->getCurrentId();
+			insertCompletion(id);
+			completionList->visible = false;
+		}
+	} else {
+		TextEdit::handleEnterTab(key);
+	}
 }

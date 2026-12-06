@@ -79,6 +79,7 @@ private:
 
 	void handlePublishDiagnostics(const nlohmann::json &msg);
 	void handleHoverResponse(const nlohmann::json &msg);
+	void handleCompletionResponse(const nlohmann::json &msg);
 
 	void writeString(const std::string &str);
 	void writeJson(const nlohmann::json &json);

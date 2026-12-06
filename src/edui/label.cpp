@@ -83,7 +83,7 @@ void Label::resizeToFit() {
 }
 
 void Label::mouseEntered() {
-	if (overflown) {
+	if (overflown && tooltipOnOverflow) {
 		this->tooltip = std::make_shared<Tooltip>();
 		tooltip->setText(text);
 		tooltip->setPosition({0, static_cast<int>(GetMousePosition().x)}, {0, static_cast<int>(GetMousePosition().y)});

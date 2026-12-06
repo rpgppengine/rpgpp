@@ -299,11 +299,6 @@ void LspClient::handleMessage(const nlohmann::json &msg) {
 			TraceLog(TraceLogLevel::LOG_INFO, "[LSP] Initialized server %s", serverName.c_str());
 
 			writeInitialized();
-
-			std::filesystem::path libDefs = GetWorkingDirectory();
-			libDefs /= "resources";
-			libDefs /= "luadefs";
-			didChangeConfiguration(libDefs);
 		} else {
 			if (msg.contains("result")) {
 				auto &res = msg["result"];
@@ -311,41 +306,7 @@ void LspClient::handleMessage(const nlohmann::json &msg) {
 					handleHoverResponse(msg);
 				}
 				if (res.contains("items")) {
-					printf("got completion list: %s\n\n", res.dump().c_str());
-					std::fflush(stdout);
-
-					std::vector<edui::CodeCompletion> completions;
-					auto &itemsObj = res["items"];
-					for (auto &itemObj : itemsObj) {
-						edui::CodeCompletion completion;
-						completion.label = itemObj["label"];
-						completion.textEdit.replacement = completion.label;
-
-						if (itemObj.contains("textEdit")) {
-							auto &textEditObj = itemObj["textEdit"];
-
-							if (textEditObj.contains("range")) {
-								auto &start = textEditObj["range"]["start"];
-								auto &end = textEditObj["range"]["end"];
-
-								completion.textEdit.beforeCursor.row = start["line"];
-								completion.textEdit.beforeCursor.column = start["character"];
-
-								completion.textEdit.afterCursor.row = end["line"];
-								completion.textEdit.afterCursor.column = end["character"];
-							}
-
-							completion.textEdit.replacement = textEditObj["newText"];
-						}
-
-						if (itemObj.contains("insertText")) {
-							completion.textEdit.replacement = itemObj["insertText"];
-						}
-
-						completions.push_back(completion);
-					}
-
-					completionResponse.invoke(completions);
+					handleCompletionResponse(msg);
 				}
 			}
 		}
@@ -413,6 +374,43 @@ void LspClient::handleHoverResponse(const nlohmann::json &msg) {
 	}
 
 	hoverResponse.invoke(content, range);
+}
+
+void LspClient::handleCompletionResponse(const nlohmann::json &msg) {
+	auto &res = msg["result"];
+
+	std::vector<edui::CodeCompletion> completions;
+	auto &itemsObj = res["items"];
+	for (auto &itemObj : itemsObj) {
+		edui::CodeCompletion completion;
+		completion.label = itemObj["label"];
+		completion.textEdit.replacement = completion.label;
+
+		if (itemObj.contains("textEdit")) {
+			auto &textEditObj = itemObj["textEdit"];
+
+			if (textEditObj.contains("range")) {
+				auto &start = textEditObj["range"]["start"];
+				auto &end = textEditObj["range"]["end"];
+
+				completion.textEdit.beforeCursor.row = start["line"];
+				completion.textEdit.beforeCursor.column = start["character"];
+
+				completion.textEdit.afterCursor.row = end["line"];
+				completion.textEdit.afterCursor.column = end["character"];
+			}
+
+			completion.textEdit.replacement = textEditObj["newText"];
+		}
+
+		if (itemObj.contains("insertText")) {
+			completion.textEdit.replacement = itemObj["insertText"];
+		}
+
+		completions.push_back(completion);
+	}
+
+	completionResponse.invoke(completions);
 }
 
 void LspClient::writeString(const std::string &str) {

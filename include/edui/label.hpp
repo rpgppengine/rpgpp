@@ -33,6 +33,7 @@ struct Label : public Widget {
 	std::shared_ptr<Tooltip> tooltip = nullptr;
 
 	bool overflown = false;
+	bool tooltipOnOverflow = true;
 
 	Label();
 	void translate() override;

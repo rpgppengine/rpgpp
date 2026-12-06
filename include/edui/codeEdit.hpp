@@ -8,6 +8,7 @@
 #include <string_view>
 #include <vector>
 
+#include "codeCompletionList.hpp"
 #include "dropdownList.hpp"
 #include "edui/syntaxHighlighter.hpp"
 #include "edui/textEdit.hpp"
@@ -54,7 +55,7 @@ struct CodeEdit : public TextEdit {
 	std::map<std::string, std::vector<CodeDiagnostic>> *diagnosticsVec = nullptr;
 	std::string diagnosticUri = "";
 
-	std::shared_ptr<DropdownList> completionList = nullptr;
+	std::shared_ptr<CodeCompletionList> completionList = nullptr;
 
 	CodeEdit();
 	void update() override;
@@ -77,6 +78,7 @@ struct CodeEdit : public TextEdit {
 protected:
 	void drawText(Vector2 textBegin) override;
 	void handleArrowKeys(KeyboardKey key) override;
+	void handleEnterTab(KeyboardKey key) override;
 
 private:
 	SyntaxHighlighter highlighter;

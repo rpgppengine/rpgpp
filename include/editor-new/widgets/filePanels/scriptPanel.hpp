@@ -26,6 +26,8 @@ private:
 
 	bool requestEnable = true;
 	void openWindow();
+	void onTextEdit(edui::TextEditQuery query);
+	std::string processHoverContent(const std::string &content);
 };
 }  // namespace editor
 
