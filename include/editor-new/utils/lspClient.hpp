@@ -40,8 +40,7 @@ public:
 	void didChangeConfiguration(const std::filesystem::path &dirPath);
 	void didOpen(const std::filesystem::path &path, const std::string &text);
 	void didClose(const std::filesystem::path &path);
-	void didChange(const std::filesystem::path &path, int startLine, int startChar, int endLine, int endChar,
-				   const std::string &newText);
+	void didChange(const std::filesystem::path &path, const std::string &newText);
 	void willSave(const std::filesystem::path &path, LspDocumentSaveReason saveReason = LSPSAVEREASON_MANUAL);
 	void didSave(const std::filesystem::path &path, const std::string &text);
 	void requestHover(const std::filesystem::path &path, edui::CursorPosition pos);

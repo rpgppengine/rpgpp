@@ -138,8 +138,7 @@ void LspClient::didClose(const std::filesystem::path &path) {
 	writeNotification("textDocument/didClose", {{"textDocument", {{"uri", TextFormat("file://%s", path.c_str())}}}});
 }
 
-void LspClient::didChange(const std::filesystem::path &path, int startLine, int startChar, int endLine, int endChar,
-						  const std::string &newText) {
+void LspClient::didChange(const std::filesystem::path &path, const std::string &newText) {
 	std::string pathStr = path.string();
 	std::string uri = TextFormat("file://%s", pathStr.c_str());
 
@@ -150,15 +149,7 @@ void LspClient::didChange(const std::filesystem::path &path, int startLine, int 
 
 	int newVersion = fileVersions[uri] + 1;
 	fileVersions[uri] = newVersion;
-	/*
-	nlohmann::json props = {
-		{"textDocument", {{"uri", uri}, {"version", newVersion}}},
-		{"contentChanges", nlohmann::json::array({{"range",
-												   {{"start", {{"line", startLine}, {"character", startChar}}},
-													{"end", {{"line", endLine}, {"character", endChar}}}}},
-												  {"text", newText}})}};
-	writeJsonRpc("textDocument/didChange", props);
-	*/
+
 	nlohmann::json params = {{"textDocument", {{"uri", uri}, {"version", newVersion}}},
 							 {"contentChanges", nlohmann::json::array({{{"text", newText}}})}};
 	writeNotification("textDocument/didChange", params);

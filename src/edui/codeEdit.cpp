@@ -21,6 +21,7 @@
 #include "tree-sitter-lua.h"
 #include "tree_sitter/api.h"
 #include "tree_sitter/ts_tree_cursor.hpp"
+#include "widget.hpp"
 
 using namespace edui;
 
@@ -77,8 +78,19 @@ CodeEdit::CodeEdit() : TextEdit() {
 	completionList->setSize({0, 240}, {0, 240});
 	completionList->onItemClicked.connect([this](int item) { insertCompletion(item); });
 
+	hoverTooltip = std::make_shared<Tooltip>();
+
 	tsParser.setLanguage(tree_sitter_lua());
 	tsTree = nullptr;
+
+	onDeleted.connect([this] {
+		completionList->markDelete();
+		hoverTooltip->markDelete();
+
+		if (auto sharedTooltip = tooltip.lock()) {
+			sharedTooltip->markDelete();
+		}
+	});
 }
 
 void CodeEdit::update() {
@@ -146,16 +158,7 @@ void CodeEdit::leftMouseClicked() {
 
 void CodeEdit::setText(const std::string &newText) {
 	TextEdit::setText(newText);
-
-	int count = GetCodepointCount(newText.c_str());
-	codepointColors.assign(count, BLUE);
-
-	tsTree.destroy();
-	tsTree = tsParser.parseString(nullptr, newText);
-
-	auto node = tsTree.rootNode();
-	auto byteMap = prepareByteMap();
-	traverse(node, byteMap);
+	reparseWholeText();
 }
 
 TextEditQuery CodeEdit::replaceText(size_t startByte, size_t oldEndByte, std::string_view replacement, bool invoke) {
@@ -207,16 +210,18 @@ void CodeEdit::replaceAll(std::string_view find, std::string_view replacement, b
 	}
 
 	//
-	auto &rend = render->as<CodeEditRender>();
-	int count = GetCodepointCount(text.c_str());
-	codepointColors.assign(count, rend.textColor);
+	reparseWholeText();
+}
 
-	tsTree.destroy();
-	tsTree = tsParser.parseString(nullptr, text);
+void CodeEdit::indentLines(size_t firstRow, size_t lastRow, bool invoke) {
+	TextEdit::indentLines(firstRow, lastRow, invoke);
+	reparseWholeText();
+}
 
-	auto node = tsTree.rootNode();
-	auto byteMap = prepareByteMap();
-	traverse(node, byteMap);
+UnindentResult CodeEdit::unindentLines(size_t firstRow, size_t lastRow, bool invoke) {
+	auto res = TextEdit::unindentLines(firstRow, lastRow, invoke);
+	reparseWholeText();
+	return res;
 }
 
 void CodeEdit::showHoverInfo(std::string content, DiagnosticRange range) {
@@ -226,10 +231,6 @@ void CodeEdit::showHoverInfo(std::string content, DiagnosticRange range) {
 	hoverInfoRange.start.column = range.start.character;
 	hoverInfoRange.end.row = range.end.line;
 	hoverInfoRange.end.column = range.end.character;
-
-	if (hoverTooltip == nullptr) {
-		hoverTooltip = std::make_shared<Tooltip>();
-	}
 
 	hoverTooltip->visible = true;
 	auto posRangeRect = getPosRangeRect(hoverInfoRange);
@@ -320,6 +321,18 @@ std::vector<size_t> CodeEdit::prepareByteMap() {
 	this->lineStartCodepoints = lineStartCodepoints;
 
 	return byteMap;
+}
+
+void CodeEdit::reparseWholeText() {
+	int count = GetCodepointCount(text.c_str());
+	codepointColors.assign(count, BLUE);
+
+	tsTree.destroy();
+	tsTree = tsParser.parseString(nullptr, text);
+
+	auto node = tsTree.rootNode();
+	auto byteMap = prepareByteMap();
+	traverse(node, byteMap);
 }
 
 void CodeEdit::insertCompletion(int id) {
@@ -418,7 +431,13 @@ void CodeEdit::drawText(Vector2 textBegin) {
 					auto tooltip = std::make_shared<Tooltip>();
 					tooltip->rect = rect;
 					tooltip->setText(item.message);
-					tooltip->setPosition({0, static_cast<int>(rect.x)}, {0, static_cast<int>(rect.y)});
+
+					int yPos = rect.y + lineHeight;
+					if (Gui::instance->hasMenuBar) {
+						yPos -= lineHeight;
+					}
+
+					tooltip->setPosition({0, static_cast<int>(rect.x)}, {0, yPos});
 					this->tooltip = tooltip;
 					this->lastTooltipRect = rect;
 					Gui::instance->add(tooltip, layerId + 1);
@@ -439,7 +458,10 @@ void CodeEdit::drawText(Vector2 textBegin) {
 		std::string lineStr(text.data() + startByte, endByte - startByte);
 
 		auto measure = MeasureTextEx(*rend.font, lineStr.c_str(), totalFontSize, spacing);
-		Vector2 listPos = {textBegin.x + measure.x, textBegin.y + ((cursorPos.row + 1) * lineHeight)};
+		Vector2 listPos = {textBegin.x + measure.x, textBegin.y + ((cursorPos.row + 2) * lineHeight)};
+		if (Gui::instance->hasMenuBar) {
+			listPos.y -= lineHeight;
+		}
 
 		completionList->setPosition({0, static_cast<int>(listPos.x)}, {0, static_cast<int>(listPos.y)});
 		completionList->draw();
@@ -470,7 +492,7 @@ void CodeEdit::handleArrowKeys(KeyboardKey key) {
 	}
 }
 
-void CodeEdit::handleEnterTab(KeyboardKey key) {
+void CodeEdit::handleEnterTab(KeyboardKey key, KeyModifier mod) {
 	if (completionList->visible) {
 		if (key == KEY_ENTER || key == KEY_TAB) {
 			int id = completionList->getCurrentId();
@@ -478,6 +500,6 @@ void CodeEdit::handleEnterTab(KeyboardKey key) {
 			completionList->visible = false;
 		}
 	} else {
-		TextEdit::handleEnterTab(key);
+		TextEdit::handleEnterTab(key, mod);
 	}
 }

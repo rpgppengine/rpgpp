@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "commands/textEditCommand.hpp"
+#include "commands/textEditIndentCommand.hpp"
 #include "commands/textEditReplaceAllCommand.hpp"
 #include "editor.hpp"
 #include "edui/codeEdit.hpp"
@@ -27,11 +28,20 @@ ScriptPanel::ScriptPanel() {
 	add(textEdit);
 	this->textEdit->setTriggerChars(Editor::getInstance().getResources().getLspClient().triggerChars);
 
+	textEdit->onTextChange.connect([this](std::string_view newText) {
+		Editor::getInstance().getResources().getLspClient().didChange(resource->fullFilePath, std::string(newText));
+	});
 	textEdit->onTextEdit.connect([this](edui::TextEditQuery a, edui::TextEditQuery b) { onTextEdit(b); });
 	textEdit->onReplacedAll.connect([this](edui::TextEditReplaceAll query) {
 		auto cmd = std::make_unique<TextEditReplaceAllCommand>();
 		cmd->textEdit = this->textEdit.get();
 		cmd->replaceAllQuery = query;
+		exec(std::move(cmd), false);
+	});
+	textEdit->onIndent.connect([this](edui::TextEditIndentQuery query) {
+		auto cmd = std::make_unique<TextEditIndentCommand>();
+		cmd->textEdit = this->textEdit.get();
+		cmd->indentQuery = query;
 		exec(std::move(cmd), false);
 	});
 	textEdit->onKeyPress.connect([this](KeyboardKey key, edui::KeyModifier mod) {
@@ -169,10 +179,6 @@ void ScriptPanel::onTextEdit(edui::TextEditQuery query) {
 	cmd->query = query;
 	exec(std::move(cmd), false);
 
-	Editor::getInstance().getResources().getLspClient().didChange(
-		resource->fullFilePath, query.beforeCursor.row, query.beforeCursor.column, query.afterCursor.row,
-		query.afterCursor.column, std::string(this->textEdit->getText()));
-
 	if (textEdit->getCharPos() <= 0) {
 		textEdit->completionList->visible = false;
 		return;
@@ -190,13 +196,6 @@ void ScriptPanel::onTextEdit(edui::TextEditQuery query) {
 			Editor::getInstance().getResources().getLspClient().requestCompletion(resource->fullFilePath, cursorPos);
 			requestEnable = false;
 		}
-		/*
-		auto &triggerCharsVec = Editor::getInstance().getResources().getLspClient().triggerChars;
-		if (std::find(triggerCharsVec.begin(), triggerCharsVec.end(), charAt) != triggerCharsVec.end()) {
-			Editor::getInstance().getResources().getLspClient().requestCompletion(resource->fullFilePath, cursorPos);
-			requestEnable = false;
-		}
-		*/
 		if (charAt == '.' || charAt == ':') {
 			Editor::getInstance().getResources().getLspClient().requestCompletion(resource->fullFilePath, cursorPos);
 			requestEnable = false;

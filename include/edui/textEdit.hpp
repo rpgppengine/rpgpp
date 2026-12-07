@@ -47,6 +47,23 @@ struct TextEditReplaceAll {
 	std::string newStr;
 };
 
+struct TextEditMultiQuery {
+	std::vector<TextEditQuery> queries;
+};
+
+enum IndentMode { MODE_INDENT, MODE_UNINDENT };
+
+struct TextEditIndentQuery {
+	size_t firstRow;
+	size_t lastRow;
+	IndentMode mode;
+};
+
+struct UnindentResult {
+	bool firstRowAffected;
+	bool lastRowAffected;
+};
+
 struct TextEditRender : public LabelRender {};
 
 const float TEXTEDIT_SCROLL_MULTIPLIER = 4;
@@ -60,7 +77,9 @@ struct TextEdit : public Widget {
 	const short EDUI_TEXTEDIT_CURSOR_DEBOUNCE = 30;
 
 	SignalT2<TextEditQuery, TextEditQuery> onTextEdit;
+	SignalT<std::string_view> onTextChange;
 	SignalT<TextEditReplaceAll> onReplacedAll;
+	SignalT<TextEditIndentQuery> onIndent;
 	SignalT2<KeyboardKey, KeyModifier> onKeyPress;
 	SignalT2<int, std::string_view> onCharEnter;
 
@@ -87,6 +106,9 @@ struct TextEdit : public Widget {
 									  bool invoke = true);
 	std::string_view getText();
 	virtual void replaceAll(std::string_view find, std::string_view replacement, bool invoke = true);
+
+	virtual void indentLines(size_t firstRow, size_t lastRow, bool invoke);
+	virtual UnindentResult unindentLines(size_t firstRow, size_t lastRow, bool invoke);
 
 	void update() override;
 	void draw() override;
@@ -165,7 +187,7 @@ protected:
 
 	virtual void handleArrowKeys(KeyboardKey key);
 	virtual void handleDeletionKeys(KeyboardKey key);
-	virtual void handleEnterTab(KeyboardKey key);
+	virtual void handleEnterTab(KeyboardKey key, KeyModifier mod);
 	virtual void handleSelectionKeys(KeyboardKey key, KeyModifier mod);
 };
 }  // namespace edui

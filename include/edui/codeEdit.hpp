@@ -13,6 +13,7 @@
 #include "edui/syntaxHighlighter.hpp"
 #include "edui/textEdit.hpp"
 #include "edui/tooltip.hpp"
+#include "edui/widget.hpp"
 #include "raylib.h"
 #include "signal.hpp"
 #include "tree_sitter/api.h"
@@ -71,6 +72,9 @@ struct CodeEdit : public TextEdit {
 							  bool invoke = true) override;
 	void replaceAll(std::string_view find, std::string_view replacement, bool invoke = true) override;
 
+	void indentLines(size_t firstRow, size_t lastRow, bool invoke) override;
+	UnindentResult unindentLines(size_t firstRow, size_t lastRow, bool invoke) override;
+
 	void showHoverInfo(std::string content, DiagnosticRange range);
 	void showCompletions(std::vector<CodeCompletion> &list);
 	void setTriggerChars(std::vector<char> &chars);
@@ -78,7 +82,7 @@ struct CodeEdit : public TextEdit {
 protected:
 	void drawText(Vector2 textBegin) override;
 	void handleArrowKeys(KeyboardKey key) override;
-	void handleEnterTab(KeyboardKey key) override;
+	void handleEnterTab(KeyboardKey key, KeyModifier mod) override;
 
 private:
 	SyntaxHighlighter highlighter;
@@ -88,6 +92,7 @@ private:
 
 	TSPoint byteToTSPoint(size_t byte);
 	std::vector<size_t> prepareByteMap();
+	void reparseWholeText();
 
 	void drawRangeUnderline(PosRange range, Color color);
 
@@ -97,7 +102,7 @@ private:
 	bool mouseIdled = false;
 	bool hoverInfoShown = false;
 	PosRange hoverInfoRange;
-	std::shared_ptr<Tooltip> hoverTooltip;
+	std::shared_ptr<Tooltip> hoverTooltip = nullptr;
 
 	std::vector<char> triggerChars = {};
 	std::vector<CodeCompletion> completions = {};

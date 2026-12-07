@@ -9,6 +9,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include "edui/gui.hpp"
 #include "edui/widget.hpp"
@@ -390,6 +391,7 @@ TextEditQuery TextEdit::replaceText(size_t startByte, size_t oldEndByte, std::st
 	resetSelection();
 	setCursorRect();
 
+	onTextChange.invoke(text);
 	if (invoke) {
 		onTextEdit.invoke(edit, edit);
 	}
@@ -687,6 +689,64 @@ void TextEdit::replaceSelection(std::string_view str) {
 	resetSelection();
 }
 
+void TextEdit::indentLines(size_t firstRow, size_t lastRow, bool invoke) {
+	std::string tab(TEXTEDIT_TAB_WIDTH, 0x20);
+
+	size_t addedBytes = 0;
+	for (size_t i = firstRow; i <= lastRow; i++) {
+		size_t lineStart = lineStarts[i] + addedBytes;
+		text.replace(lineStart, 0, tab);
+		addedBytes += TEXTEDIT_TAB_WIDTH;
+	}
+
+	onTextChange.invoke(text);
+
+	if (invoke) {
+		onIndent.invoke({firstRow, lastRow, MODE_INDENT});
+	}
+
+	reloadLines();
+}
+
+UnindentResult TextEdit::unindentLines(size_t firstRow, size_t lastRow, bool invoke) {
+	UnindentResult res;
+
+	size_t addedBytes = 0;
+	for (size_t i = firstRow; i <= lastRow; i++) {
+		size_t lineStart = lineStarts[i] - addedBytes;
+
+		short count = 0;
+		for (int j = 0; j < TEXTEDIT_TAB_WIDTH; j++) {
+			char &c = text.at(lineStart + j);
+			if (c == 0x20) {
+				count++;
+			}
+		}
+		if (count == TEXTEDIT_TAB_WIDTH) {
+			if (i == firstRow) {
+				res.firstRowAffected = true;
+			}
+			if (i == lastRow) {
+				res.lastRowAffected = true;
+			}
+
+			text.replace(lineStart, TEXTEDIT_TAB_WIDTH, "");
+			addedBytes += TEXTEDIT_TAB_WIDTH;
+		}
+	}
+	reloadLines();
+
+	onTextChange.invoke(text);
+
+	if (invoke) {
+		if (res.firstRowAffected || res.lastRowAffected) {
+			onIndent.invoke({firstRow, lastRow, MODE_UNINDENT});
+		}
+	}
+
+	return res;
+}
+
 void TextEdit::setOffset() {
 	auto paddingRect = scissorContentRect;
 	if (lineNumbers) {
@@ -862,7 +922,7 @@ void TextEdit::handleDeletionKeys(KeyboardKey key) {
 	}
 }
 
-void TextEdit::handleEnterTab(KeyboardKey key) {
+void TextEdit::handleEnterTab(KeyboardKey key, KeyModifier mod) {
 	if (key == KEY_ENTER) {
 		if (!editable) return;
 		if (hasSelection()) {
@@ -895,7 +955,44 @@ void TextEdit::handleEnterTab(KeyboardKey key) {
 
 		std::string tab(TEXTEDIT_TAB_WIDTH, 0x20);
 		if (hasSelection()) {
-			replaceSelection(tab);
+			if (selectStart.row == selectEnd.row) {
+				replaceSelection(tab);
+			} else {
+				auto range = normalizeSelection();
+
+				if (mod.shift) {
+					auto res = unindentLines(range.start.row, range.end.row, true);
+
+					if (res.firstRowAffected) {
+						range.start.column -= TEXTEDIT_TAB_WIDTH;
+						if (range.start.column < 0) range.start.column = 0;
+					}
+
+					if (res.lastRowAffected) {
+						range.end.column -= TEXTEDIT_TAB_WIDTH;
+						if (range.end.column < 0) range.end.column = 0;
+					}
+
+					selectStart = range.start;
+					selectEnd = range.end;
+
+					cursorPos = range.start;
+					charPos = calcCharPos(cursorPos.row, cursorPos.column);
+					setCursorRect();
+				} else {
+					indentLines(range.start.row, range.end.row, true);
+
+					range.start.column += TEXTEDIT_TAB_WIDTH;
+					range.end.column += TEXTEDIT_TAB_WIDTH;
+
+					selectStart = range.start;
+					selectEnd = range.end;
+
+					cursorPos = range.start;
+					charPos = calcCharPos(cursorPos.row, cursorPos.column);
+					setCursorRect();
+				}
+			}
 		} else {
 			replaceText(charPos, charPos, tab);
 		}
@@ -956,7 +1053,22 @@ void TextEdit::keyPressed(KeyboardKey key, KeyModifier mod, bool held) {
 	if (!held) {
 		// home
 		if (key == KEY_HOME || (key == KEY_KP_7 && mod.numlock)) {
-			cursorPos.column = 0;
+			auto lineView = getLineView(cursorPos.row);
+			size_t res = 0;
+			size_t i = 0;
+			bool found = false;
+			for (auto &c : lineView) {
+				if (c != ' ' && c != '\t') {
+					found = true;
+					break;
+				}
+				i++;
+			}
+			if (found) {
+				res = i;
+			}
+
+			cursorPos.column = res;
 			charPos = calcCharPos(cursorPos.row, cursorPos.column);
 			setCursorRect();
 		}
@@ -978,7 +1090,7 @@ void TextEdit::keyPressed(KeyboardKey key, KeyModifier mod, bool held) {
 	if (val) {
 		handleArrowKeys(key);
 		handleDeletionKeys(key);
-		handleEnterTab(key);
+		handleEnterTab(key, mod);
 
 		debounce = EDUI_TEXTEDIT_DEBOUNCE;
 	}
