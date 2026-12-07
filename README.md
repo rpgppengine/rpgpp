@@ -12,7 +12,7 @@ RPG++ is an experimental 2D RPG game engine and editor written in C++. It is cur
 Requirements
 ---
 To build RPG++, you will need the following tools and packages:
-- **For all platforms**:
+- **For all platforms**: 
   - [xmake](https://xmake.io/) (follow the instructions on the website to install XMake on your system)
   - [git](https://git-scm.com/)
 - Specifically for _Linux_ (instructions to install packages are listed below):
@@ -33,6 +33,7 @@ To build RPG++, you will need the following tools and packages:
   - Visual Studio 2019 or later with Desktop development with C++ (community edition will suffice)
 - Specifically for _MacOS_:
   - Xcode
+  - Ninja Build System
 
 *Optionally*, if you like to contribute and build the documentations for RPG++, you will need the following tools and packages. Note that the building of documentations is not required to build the editor, and vice versa:
 - [Python version 3.12 or higher](https://www.python.org/) (to install Python, follow the specific instruction for your OS)
