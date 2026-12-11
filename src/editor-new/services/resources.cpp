@@ -37,7 +37,7 @@ void Resources::unload() {
 void Resources::loadResources() {
 	std::filesystem::path editorBase = GetWorkingDirectory();
 	editorBase /= "game";
-	interpreterPath = editorBase.c_str();
+	interpreterPath = editorBase.string();
 
 	auto files = LoadDirectoryFilesEx("resources", ".ttf;.otf;.png;.jpg", false);
 	for (int i = 0; i < files.count; i++) {

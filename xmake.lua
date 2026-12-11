@@ -52,15 +52,51 @@ set_menu {
 
 task("build_doc")
 on_run( function ()
+	local fullPath = path.join(os.curdir(), "resources", "luadef")
+	local exporterPath = path.join(os.curdir(), "export.lua")
+
+	local configContent = format([[
+	{
+	  "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
+	  "runtime.version": "Lua 5.3",
+			"Lua.docScriptPath": "../luaconfig/export.lua",
+	  "hint.enable": false
+	}
+	]], exporterPath)
+	--print(configContent)
+	io.writefile("luaconfig.json", configContent);
+
+	--[[
 	os.mkdir("build/")
 	os.execv("doxygen", { "doxygen.conf" })
 	os.execv("breathe-apidoc", { "-o", "docs/Dev", "-m", "-f", "build/doxygen/xml" })
 	os.execv("make", { "html" })
+	--]]
+	os.mkdir("mkdocs/docs/api")
+
+	print("Exporting Lua documentation..")
+	os.execv(path.join("luals", "bin", "lua-language-server"), { "--configpath=luaconfig.json", "--doc=resources/luadef", "--doc_out_path=mkdocs/docs/api" })
+
+	print("Building MkDocs..")
+	os.execv("mkdocs", { "build", "-f", "mkdocs/mkdocs.yml" })
 end)
 
 set_menu {
 	usage = "xmake build_doc",
 	description = "Build the project's documentation."
+}
+
+task("serve_doc")
+on_run( function ()
+	local code = os.execv("mkdocs", { "serve", "-f", "mkdocs/mkdocs.yml" })
+	if (code == not 0) then
+		print("Could not serve. Make sure MkDocs is installed.")
+	end
+end)
+
+set_menu {
+	usage = "xmake serve_doc",
+	description = "Serve the project's documentation."
 }
 
 target("ts-lua")
@@ -88,12 +124,13 @@ add_packages("tree-sitter", "raylib", "nlohmann_json", "luajit", "pugixml", "lua
 add_deps("rpgpp", "edui", "ts-lua")
 after_build( function (target)
 	os.cp("$(curdir)/resources", "./build/$(plat)/$(arch)/$(mode)/", { async = true })
+	os.cp(target:pkg("lua-language-server"):installdir(), "luals", { async = true })
+	os.cp(target:pkg("lua-language-server"):installdir(), "./build/$(plat)/$(arch)/$(mode)/luals", { async = true })
 	if is_plat("linux", "macosx", "mingw") then
 		os.cp("./build/$(plat)/$(arch)/$(mode)/librpgpp.a", "$(curdir)/game-src/lib/librpgpp.a", { async = true })
 		os.cp("./build/$(plat)/$(arch)/$(mode)/librpgpplua.so", "$(curdir)/game-src/lib/librpgpplua.so",
 			{ async = true })
 		os.cp(path.join(target:pkg("luajit"):installdir(), "bin/luajit*"), "$(curdir)/execs/luajit", { async = true })
-		os.cp("$(curdir)/luals", "./build/$(plat)/$(arch)/$(mode)/", { async = true })
 	end
 	if is_plat("windows") then
 		os.cp("$(builddir)/$(plat)/$(arch)/$(mode)/rpgpplua.lib", "$(curdir)/game-src/lib/rpgpplua.lib", { async = true })

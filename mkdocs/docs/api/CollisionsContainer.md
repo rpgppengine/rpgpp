@@ -1,0 +1,6 @@
+# CollisionsContainer
+
+
+```lua
+CollisionsContainer
+```

@@ -32,7 +32,13 @@ package("lua-language-server")
     end
 
 	on_install(function (package)
+		local source = path.join(os.projectdir(), "tools", "init.lua")
+		local dest = path.join(package:installdir(), "script", "cli", "doc", "init.lua")
+
+		print(source)
+
         os.cp("*", package:installdir())
+        os.cp(source, dest)
     end)
 
     on_test(function (package)
