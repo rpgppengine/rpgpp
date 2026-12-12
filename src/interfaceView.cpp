@@ -45,7 +45,6 @@ void InterfaceView::afterLoad() {
 		scriptFlag = true;
 
 		std::string luaCode = Game::getResources().getUnpacker().loadText(scriptSource);
-		;
 
 		auto env = sol::environment(Game::getScripts().getState(), Game::getScripts().getState().globals());
 		lua_basic_types_set(env);

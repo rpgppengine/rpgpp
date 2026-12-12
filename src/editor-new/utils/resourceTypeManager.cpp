@@ -9,6 +9,7 @@
 #include "dialogue.hpp"
 #include "edui/fileChooser.hpp"
 #include "icons.hpp"
+#include "interactable.hpp"
 #include "interfaceView.hpp"
 #include "prop.hpp"
 #include "raylib.h"
@@ -18,6 +19,7 @@
 #include "utils/scriptResource.hpp"
 #include "widgets/filePanels/actorPanel.hpp"
 #include "widgets/filePanels/emptyPanel.hpp"
+#include "widgets/filePanels/interactablePanel.hpp"
 #include "widgets/filePanels/scriptPanel.hpp"
 #include "widgets/filePanels/tileSetPanel.hpp"
 
@@ -37,6 +39,7 @@ void ResourceTypeManager::addDefaults() {
 	addCategory("TileSet", {".rtiles"}, ICON_BOX_GRID_BIG);
 	addCategory("Room", {".rmap"}, ICON_FILETYPE_HOME);
 	addCategory("Actor", {".ractor"}, ICON_PLAYER);
+	addCategory("Interactable", {".rinter"}, ICON_HELP_BOX);
 	addCategory("Prop", {".rprop"}, ICON_CUBE);
 	addCategory("Dialogue", {".rdiag"}, ICON_TEXT_POPUP);
 	addCategory("UI View", {".rui"}, ICON_WINDOW);
@@ -46,6 +49,7 @@ void ResourceTypeManager::addDefaults() {
 	addT<TileSet, TileSetPanel>("TileSet", RPGPP_RESOURCE_TILESET);
 	addT<Room, EmptyPanel>("Room", RPGPP_RESOURCE_ROOM);
 	addT<Actor, ActorPanel>("Actor", RPGPP_RESOURCE_ACTOR);
+	addT<Interactable, InteractablePanel>("Interactable", RPGPP_RESOURCE_INTERACTABLE);
 	addT<Prop, EmptyPanel>("Prop", RPGPP_RESOURCE_PROP);
 	addT<Dialogue, EmptyPanel>("Dialogue", RPGPP_RESOURCE_DIALOGUE);
 	addT<InterfaceView, EmptyPanel>("UI View", RPGPP_RESOURCE_UI);

@@ -60,6 +60,7 @@ void Room::afterLoad() {
 }
 
 Room::Room(const std::string &fileName, int tileSize, bool createPlayer) : Resource(RPGPP_RESOURCE_ROOM) {
+	/*
 	this->lock = false;
 
 	Camera2D initialCamera;
@@ -145,6 +146,7 @@ Room::Room(const std::string &fileName, int tileSize, bool createPlayer) : Resou
 	interactables->addJsonData(roomJson.at("interactables"));
 
 	musicSource = roomJson.at("music_source");
+	*/
 }
 
 Room::Room(std::unique_ptr<TileMap> tileMap) : Room() { this->tileMap = std::move(tileMap); }

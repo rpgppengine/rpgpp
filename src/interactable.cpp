@@ -8,6 +8,7 @@
 #include <nlohmann/json_fwd.hpp>
 #include <string>
 
+#include "basicTypes.hpp"
 #include "game.hpp"
 #include "gamedata.hpp"
 #include "interfaceService.hpp"
@@ -15,6 +16,7 @@
 #include "sol/forward.hpp"
 #include "sol/state.hpp"
 #include "sol/state_handling.hpp"
+#include "sol/state_view.hpp"
 #include "sol/types.hpp"
 #include "tilemap.hpp"
 
@@ -24,7 +26,38 @@ Interactable::Interactable()
 	this->onTouch = false;
 }
 
+Interactable::~Interactable() {
+	if (luaEnv.valid()) {
+		luaEnv.abandon();
+	}
+}
+
+void Interactable::afterLoad() {
+	luaEnv = Game::getScripts().createEnvironment();
+
+	if (!scriptPath.empty()) {
+		std::string luaCode = Game::getResources().getUnpacker().loadText(scriptPath);
+		Game::getScripts().getState().do_string(luaCode, luaEnv);
+	}
+}
+
+void Interactable::loadFile() {
+	/*
+	if (!luaEnv.valid()) {
+		sol::state state;
+		luaEnv = sol::environment(state);
+	}
+
+	if (!scriptPath.empty()) {
+		std::string luaCode = LoadFileText(scriptPath.c_str());
+		sol::state_view stateView(luaEnv.lua_state());
+		stateView.do_string(luaCode, luaEnv);
+	}
+	*/
+}
+
 Interactable::Interactable(const std::string &path) : Resource(RPGPP_RESOURCE_INTERACTABLE) {
+	/*
 	char *jsonString = LoadFileText(path.c_str());
 	json intJson = json::parse(jsonString);
 	UnloadFileText(jsonString);
@@ -34,10 +67,12 @@ Interactable::Interactable(const std::string &path) : Resource(RPGPP_RESOURCE_IN
 	props = intJson.at("props");
 	scriptPath = intJson.at("script");
 	onTouch = intJson.at("onTouch");
+	*/
 }
 
 Interactable::Interactable(const std::string &type, Vector2 tilePos, int tileSize)
 	: Resource(RPGPP_RESOURCE_INTERACTABLE) {
+	/*
 	this->type = type;
 	this->props = nlohmann::json::object();
 
@@ -50,9 +85,11 @@ Interactable::Interactable(const std::string &type, Vector2 tilePos, int tileSiz
 
 	rect = Rectangle{tilePos.x * tileSize, tilePos.y * tileSize, static_cast<float>(tileSize),
 					 static_cast<float>(tileSize)};
+	*/
 }
 
 Interactable::Interactable(InteractableInRoomBin bin) : Resource(RPGPP_RESOURCE_INTERACTABLE) {
+	/*
 	this->type = bin.type;
 	this->props = json::from_cbor(bin.propsCbor);
 
@@ -67,6 +104,7 @@ Interactable::Interactable(InteractableInRoomBin bin) : Resource(RPGPP_RESOURCE_
 
 	rect = Rectangle{tilePos.x * tileSize, tilePos.y * tileSize, static_cast<float>(tileSize),
 					 static_cast<float>(tileSize)};
+	*/
 }
 
 bool Interactable::isValid() const { return this->valid; }
@@ -86,8 +124,16 @@ void Interactable::setType(const std::string &type) {
 	this->props = nlohmann::json::object();
 }
 
-void Interactable::setProps(nlohmann::json j) { this->props = j; }
+void Interactable::setProp(const std::string &key, ElementProperty value) {
+	auto t = luaEnv["props"];
+	if (t.is<sol::table>()) {
+		t[key] = value;
+	}
+}
 
+// void Interactable::setProps(nlohmann::json j) { this->props = j; }
+
+/*
 void Interactable::addProp(PropType propType, const std::string &name) {
 	switch (propType) {
 		case PROP_INT:
@@ -106,6 +152,7 @@ void Interactable::addProp(PropType propType, const std::string &name) {
 			break;
 	}
 }
+*/
 
 nlohmann::json &Interactable::getProps() { return props; }
 
@@ -114,6 +161,12 @@ nlohmann::json *Interactable::getPropsPtr() { return &props; }
 void Interactable::setScriptSourcePath(const std::string &newPath) { scriptPath = newPath; }
 
 const std::string &Interactable::getScriptSourcePath() { return scriptPath; }
+
+void Interactable::setScriptRef(const ScriptRef &newPath) { scriptPath = newPath.path; }
+
+ScriptRef Interactable::getScriptRef() { return scriptPath; }
+
+sol::environment &Interactable::getEnvironment() { return luaEnv; }
 
 void Interactable::setDisplayTitle(const std::string &newTitle) { displayTitle = newTitle; }
 

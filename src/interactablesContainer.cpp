@@ -115,7 +115,7 @@ void InteractablesContainer::addJsonData(json roomJson) {
 		auto props = inter.at("props");
 
 		auto newInter = add({x, y}, src);
-		newInter->setProps(props);
+		// newInter->setProps(props);
 		newInter->setOnTouch(inter.at("onTouch"));
 	}
 }
@@ -128,11 +128,11 @@ json InteractablesContainer::dumpJson() {
 
 		auto key = TextFormat("%i;%i", tileX, tileY);
 
-		auto interProps = interactible->getProps();
+		// auto interProps = interactible->getProps();
 
 		json interJson = json::object();
 		interJson.push_back({"src", interactible->getType()});
-		interJson.push_back({"props", interProps});
+		// interJson.push_back({"props", interProps});
 		interJson.push_back({"onTouch", interactible->isOnTouch()});
 
 		j.push_back({key, interJson});

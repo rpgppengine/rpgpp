@@ -14,8 +14,9 @@ private:
 
 public:
 	ScriptService();
+	ScriptService(bool typesOnly);
 	sol::state &getState();
-	void setLua(sol::state_view lua);
+	void setLua(sol::state_view lua, bool typesOnly = false);
 	void addToState(nlohmann::json &j);
 	sol::environment createEnvironment();
 };

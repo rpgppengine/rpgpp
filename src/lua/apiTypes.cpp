@@ -5,6 +5,7 @@
 
 #include "actor.hpp"
 #include "actorContainer.hpp"
+#include "basicTypes.hpp"
 #include "collisionsContainer.hpp"
 #include "interactable.hpp"
 #include "interactablesContainer.hpp"
@@ -19,15 +20,12 @@
 void lua_interactable_setprop(Interactable *inter, sol::object key, sol::object value) {
 	if (inter == nullptr) return;
 
-	auto &props = inter->getProps();
 	if (!key.is<std::string>()) {
 		return;
 	}
 
-	printf("%s \n", props.dump().c_str());
-
 	const std::string keyStr = key.as<std::string>();
-
+	/*
 	nlohmann::json &target = props[keyStr];
 
 	if (props.count(keyStr) > 0) {
@@ -44,6 +42,10 @@ void lua_interactable_setprop(Interactable *inter, sol::object key, sol::object 
 		target = value.as<float>();
 	} else if (value.is<bool>()) {
 		target = value.as<bool>();
+	}
+	*/
+	if (value.is<ElementProperty>()) {
+		inter->setProp(keyStr, value.as<ElementProperty>());
 	}
 }
 

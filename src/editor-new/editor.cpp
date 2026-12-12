@@ -3,6 +3,7 @@
 #include <memory>
 
 #include "raylib.h"
+#include "scriptService.hpp"
 #include "services/interface.hpp"
 #include "services/resources.hpp"
 
@@ -15,6 +16,7 @@ Editor::Editor() {
 
 	initWindow();
 
+	scripts = std::make_unique<ScriptService>(true);
 	resources = std::make_unique<Resources>();
 	interface = std::make_unique<Interface>();
 
@@ -54,6 +56,8 @@ void Editor::update() {
 void Editor::draw() { interface->draw(); }
 
 void Editor::unload() { interface->unload(); }
+
+ScriptService &Editor::getScripts() { return *scripts; }
 
 Interface &Editor::getInterface() { return *interface; }
 

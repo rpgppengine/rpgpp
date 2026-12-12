@@ -11,10 +11,13 @@
 #include <string>
 #include <vector>
 
+#include "basicTypes.hpp"
 #include "cereal/cereal.hpp"
 #include "resource.hpp"
 #include "roomtypes.hpp"
 #include "saveable.hpp"
+#include "sol/forward.hpp"
+#include "sol/state_view.hpp"
 
 using json = nlohmann::json;
 enum PropType { PROP_INT, PROP_STRING, PROP_BOOLEAN, PROP_DIALOGUE };
@@ -27,7 +30,7 @@ private:
 	/** The type of this Interactable */
 	std::string type;
 	/** The displayed title in the Editor. */
-	std::string displayTitle;
+	std::string displayTitle = "";
 	/** The position of this Interactable in terms of tiles */
 	Vector2 tilePos;
 	/** Tile size in pixels */
@@ -37,12 +40,14 @@ private:
 	/** The Rectangle of this Interactable */
 	Rectangle rect;
 	/** Whether this interactable will be interacted with on touch. */
-	bool onTouch;
+	bool onTouch = false;
 	/** A json object describing the properties of an interactable. */
 	// std::unique_ptr<nlohmann::json> props;
 	nlohmann::json props;
 	/** Script file path */
-	std::string scriptPath;
+	std::string scriptPath = "";
+	/** The Lua Environment of this Interactable. */
+	sol::environment luaEnv;
 
 public:
 	/** Empty constructor */
@@ -53,7 +58,7 @@ public:
 	Interactable(const std::string &type, Vector2 tilePos, int tileSize);
 	/** Construct from a bin */
 	Interactable(InteractableInRoomBin bin);
-	virtual ~Interactable() = default;
+	virtual ~Interactable();
 	/** Dump JSON data. */
 	// nlohmann::json dumpJson();
 	/** Whether this Interactable is valid */
@@ -74,15 +79,18 @@ public:
 	/** Change the interactable's type .*/
 	void setType(const std::string &type);
 	/** Set a property of this interactable. */
-	void setProp(std::string key, std::string value);
+	void setProp(const std::string &key, ElementProperty value);
 	/** Set properties using a nlohmann::json object. */
-	void setProps(nlohmann::json j);
+	// void setProps(nlohmann::json j);
 	/** Add a property based on the chosen property type. */
-	void addProp(PropType propType, const std::string &name);
+	// void addProp(PropType propType, const std::string &name);
 	/** Set the source script file path. */
 	void setScriptSourcePath(const std::string &newPath);
 	/** Get source script file. */
 	const std::string &getScriptSourcePath();
+	void setScriptRef(const ScriptRef &newPath);
+	ScriptRef getScriptRef();
+	sol::environment &getEnvironment();
 	/** Get the properties json object. */
 	nlohmann::json &getProps();
 	/** Get a pointer to the properties. */
@@ -94,9 +102,11 @@ public:
 
 	template <typename Archive>
 	void serialize(Archive &a) {
-		a(CEREAL_NVP(displayTitle), CEREAL_NVP(scriptPath), CEREAL_NVP(onTouch),
-		  cereal::make_nvp("props", props.dump()));
+		a(CEREAL_NVP(displayTitle), CEREAL_NVP(scriptPath), CEREAL_NVP(onTouch));
 	}
+
+	void afterLoad() override;
+	void loadFile() override;
 };
 
 #include <cereal/types/polymorphic.hpp>

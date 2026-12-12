@@ -17,6 +17,7 @@
 #include "cereal/archives/portable_binary.hpp"
 #include "edui/container.hpp"
 #include "edui/fileChooser.hpp"
+#include "raylib.h"
 #include "resource.hpp"
 #include "widgets/filePanels/filePanel.hpp"
 
@@ -101,6 +102,9 @@ public:
 			} else {
 				data.load = [](std::filesystem::path fpath, std::unique_ptr<Resource> &out) {
 					out = std::make_unique<T>();
+				};
+				data.save = [](std::filesystem::path fpath, std::unique_ptr<Resource> &ptr) {
+					SaveFileText(fpath.string().c_str(), "--write your text here");
 				};
 			}
 

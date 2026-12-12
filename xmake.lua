@@ -6,6 +6,7 @@ if is_plat("switch") then
 end
 
 add_requires("raylib", "nlohmann_json", "luajit", "pugixml", "tree-sitter", "tinyfiledialogs", "lua-language-server")
+add_requires("sol2", {configs = {includes_lua = false}})
 add_rules("mode.debug", "mode.release")
 set_defaultmode("debug")
 
@@ -19,7 +20,7 @@ end
 
 target("rpgpp")
 set_kind("static")
-add_packages("raylib", "nlohmann_json", "luajit", "pugixml", "tinyfiledialogs", { public = true })
+add_packages("raylib", "sol2", "nlohmann_json", "luajit", "pugixml", "tinyfiledialogs", { public = true })
 set_languages("cxx17")
 add_includedirs("include/", "include/lua/", "include/ui_elements/")
 add_files("src/*.cpp", "src/lua/*.cpp", "src/ui_elements/*.cpp")

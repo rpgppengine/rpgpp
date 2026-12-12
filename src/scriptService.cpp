@@ -33,12 +33,22 @@ ScriptService::ScriptService() {
 	setLua(state);
 }
 
-void ScriptService::setLua(sol::state_view lua) {
+ScriptService::ScriptService(bool typesOnly) {
+	state.open_libraries(sol::lib::base, sol::lib::string, sol::lib::os, sol::lib::table);
+	lua_pushlightuserdata(state.lua_state(), (void *)wrap_exceptions);
+	luaJIT_setmode(state.lua_state(), -1, LUAJIT_MODE_WRAPCFUNC | LUAJIT_MODE_ON);
+	lua_pop(state.lua_state(), 1);
+	setLua(state, typesOnly);
+}
+
+void ScriptService::setLua(sol::state_view lua, bool typesOnly) {
 	lua_types_set(lua);
-	lua_ui_set(lua);
-	lua_sounds_set(lua);
-	lua_gamestate_set(lua);
-	lua_world_set(lua);
+	if (!typesOnly) {
+		lua_ui_set(lua);
+		lua_sounds_set(lua);
+		lua_gamestate_set(lua);
+		lua_world_set(lua);
+	}
 }
 
 sol::state &ScriptService::getState() { return state; }
@@ -59,6 +69,6 @@ void ScriptService::addToState(nlohmann::json &j) {
 }
 
 sol::environment ScriptService::createEnvironment() {
-	sol::environment env(state);
+	sol::environment env(state, state.globals());
 	return env;
 }

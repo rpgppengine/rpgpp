@@ -11,6 +11,7 @@
 #include "widgets/values/imageRefValue.hpp"
 #include "widgets/values/intValue.hpp"
 #include "widgets/values/rectangleValue.hpp"
+#include "widgets/values/scriptRefValue.hpp"
 #include "widgets/values/stringValue.hpp"
 #include "widgets/values/tileSetRefValue.hpp"
 #include "widgets/values/vector2value.hpp"
@@ -30,4 +31,5 @@ VariantPropertyFactory::VariantPropertyFactory() {
 	addEntry<ImageRef, ImageRefValue>();
 	addEntry<TileSetRef, TileSetRefValue>();
 	addEntry<Rectangle, RectangleValue>();
+	addEntry<ScriptRef, ScriptRefValue>();
 }
