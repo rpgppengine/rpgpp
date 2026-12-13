@@ -24,6 +24,7 @@ public:
 	Rectangle getRectangle();
 
 	void setSnap(float snap);
+	void setPadding(float padding);
 
 private:
 	Vector2 mousePos = {0, 0};

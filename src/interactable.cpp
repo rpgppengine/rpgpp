@@ -13,7 +13,9 @@
 #include "gamedata.hpp"
 #include "interfaceService.hpp"
 #include "resource.hpp"
+#include "sol/error.hpp"
 #include "sol/forward.hpp"
+#include "sol/protected_function_result.hpp"
 #include "sol/state.hpp"
 #include "sol/state_handling.hpp"
 #include "sol/state_view.hpp"
@@ -36,6 +38,7 @@ void Interactable::afterLoad() {
 	luaEnv = Game::getScripts().createEnvironment();
 
 	if (!scriptPath.empty()) {
+		luaEnv["self"] = this;
 		std::string luaCode = Game::getResources().getUnpacker().loadText(scriptPath);
 		Game::getScripts().getState().do_string(luaCode, luaEnv);
 	}
@@ -119,10 +122,7 @@ void Interactable::setOnTouch(bool onTouch) { this->onTouch = onTouch; }
 
 const std::string &Interactable::getType() const { return this->type; }
 
-void Interactable::setType(const std::string &type) {
-	this->type = type;
-	this->props = nlohmann::json::object();
-}
+void Interactable::setType(const std::string &type) { this->type = type; }
 
 void Interactable::setProp(const std::string &key, ElementProperty value) {
 	auto t = luaEnv["props"];
@@ -130,33 +130,6 @@ void Interactable::setProp(const std::string &key, ElementProperty value) {
 		t[key] = value;
 	}
 }
-
-// void Interactable::setProps(nlohmann::json j) { this->props = j; }
-
-/*
-void Interactable::addProp(PropType propType, const std::string &name) {
-	switch (propType) {
-		case PROP_INT:
-			props.push_back({name, 0});
-			break;
-		case PROP_STRING:
-			props.push_back({name, ""});
-			break;
-		case PROP_BOOLEAN:
-			props.push_back({name, false});
-			break;
-		case PROP_DIALOGUE:
-			props.push_back({name, {{"propType", "dialogue"}, {"value", ""}}});
-			break;
-		default:
-			break;
-	}
-}
-*/
-
-nlohmann::json &Interactable::getProps() { return props; }
-
-nlohmann::json *Interactable::getPropsPtr() { return &props; }
 
 void Interactable::setScriptSourcePath(const std::string &newPath) { scriptPath = newPath; }
 
@@ -180,9 +153,15 @@ void Interactable::interact() {
 
 	auto &state = Game::getScripts().getState();
 
-	Game::getScripts().addToState(props);
-	state["this"] = this;
-	state["self"] = this;
+	if (luaEnv.valid()) {
+		if (luaEnv["interact"].valid()) {
+			sol::protected_function_result res = luaEnv["interact"]();
+			if (!res.valid()) {
+				sol::error err = res;
+				TraceLog(TraceLogLevel::LOG_ERROR, "Error invoking interact: %s", err.what());
+			}
+		}
+	}
 
 	/*
 	auto intBin = Game::getBin().interactables.at(type);

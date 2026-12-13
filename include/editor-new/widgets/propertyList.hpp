@@ -2,9 +2,11 @@
 #define _EDITOR_WIDGETS_PROPERTYLIST_H
 
 #include <memory>
+#include <string>
 
 #include "basicTypes.hpp"
 #include "editor.hpp"
+#include "edui/button.hpp"
 #include "edui/childWindow.hpp"
 #include "edui/gui.hpp"
 #include "edui/verticalContainer.hpp"
@@ -55,8 +57,8 @@ struct PropertyList : public edui::ChildWindow {
 	}
 
 	std::shared_ptr<ValueWidget> addPropertyVar(const std::string &title, ElementProperty &prop, int referId = 0);
-
 	std::shared_ptr<ValueWidget> getProperty(int referId);
+	std::shared_ptr<edui::Button> addButton(const std::string &title);
 
 private:
 	std::shared_ptr<edui::VerticalContainer> content;

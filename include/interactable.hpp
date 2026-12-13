@@ -41,9 +41,6 @@ private:
 	Rectangle rect;
 	/** Whether this interactable will be interacted with on touch. */
 	bool onTouch = false;
-	/** A json object describing the properties of an interactable. */
-	// std::unique_ptr<nlohmann::json> props;
-	nlohmann::json props;
 	/** Script file path */
 	std::string scriptPath = "";
 	/** The Lua Environment of this Interactable. */
@@ -80,10 +77,6 @@ public:
 	void setType(const std::string &type);
 	/** Set a property of this interactable. */
 	void setProp(const std::string &key, ElementProperty value);
-	/** Set properties using a nlohmann::json object. */
-	// void setProps(nlohmann::json j);
-	/** Add a property based on the chosen property type. */
-	// void addProp(PropType propType, const std::string &name);
 	/** Set the source script file path. */
 	void setScriptSourcePath(const std::string &newPath);
 	/** Get source script file. */
@@ -91,10 +84,6 @@ public:
 	void setScriptRef(const ScriptRef &newPath);
 	ScriptRef getScriptRef();
 	sol::environment &getEnvironment();
-	/** Get the properties json object. */
-	nlohmann::json &getProps();
-	/** Get a pointer to the properties. */
-	nlohmann::json *getPropsPtr();
 	/** Set the Interactable's display title (shown in Editor) */
 	void setDisplayTitle(const std::string &newTitle);
 	/** Get the Interactable's display title. */

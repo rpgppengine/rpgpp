@@ -201,7 +201,7 @@ void Player::handleInteraction() {
 	for (auto &[pos, prop] : room.getProps().getObjects()) {
 		if (prop->getHasInteractable()) {
 			if (CheckCollisionRecs(interactableArea, prop->getWorldCollisionRect())) {
-				prop->getInteractable()->interact();
+				prop->getInteractable().interact();
 				break;
 			}
 		}

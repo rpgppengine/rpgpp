@@ -166,6 +166,12 @@ void editor::BoundingBox::setRectangle(const Rectangle &rect) {
 
 void editor::BoundingBox::setSnap(float snap) { this->snap = snap; }
 
+void editor::BoundingBox::setPadding(float padding) {
+	if (padding > 0) {
+		this->padding = padding;
+	}
+}
+
 bool editor::BoundingBox::isInRect() { return CheckCollisionPointRec(mousePos, rect); }
 
 void editor::BoundingBox::setMouseCursor(MouseCursor cursor) {

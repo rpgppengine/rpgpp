@@ -51,7 +51,11 @@ void FileInput::setValue(const FileOption &newValue) {
 FileOption FileInput::getValue() { return file; }
 
 void FileInput::setEmpty() {
+	auto old = file;
 	file.filled = false;
+	file.fullPath = "";
+	onValueChanged.invoke(old, file);
+
 	translate();
 	fileValueEmptied.invoke();
 }

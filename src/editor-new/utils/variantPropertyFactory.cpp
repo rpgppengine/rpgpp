@@ -10,6 +10,7 @@
 #include "widgets/values/horizontalAlignValue.hpp"
 #include "widgets/values/imageRefValue.hpp"
 #include "widgets/values/intValue.hpp"
+#include "widgets/values/interactableRefValue.hpp"
 #include "widgets/values/rectangleValue.hpp"
 #include "widgets/values/scriptRefValue.hpp"
 #include "widgets/values/stringValue.hpp"
@@ -32,4 +33,5 @@ VariantPropertyFactory::VariantPropertyFactory() {
 	addEntry<TileSetRef, TileSetRefValue>();
 	addEntry<Rectangle, RectangleValue>();
 	addEntry<ScriptRef, ScriptRefValue>();
+	addEntry<InteractableRef, InteractableRefValue>();
 }

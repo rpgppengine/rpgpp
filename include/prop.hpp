@@ -7,6 +7,7 @@
 #include <nlohmann/json.hpp>
 #include <string>
 
+#include "basicTypes.hpp"
 #include "cereal/access.hpp"
 #include "cereal/cereal.hpp"
 #include "interactable.hpp"
@@ -32,11 +33,13 @@ private:
 	/** Collision Rectangle which defines where exactly is the collision. */
 	Rectangle collisionRect;
 	/** Path to the image used for this Prop. */
-	std::string imagePath;
+	std::string imagePath = "";
 	/** Whether this Prop has an Interactable. */
 	bool hasInteractable = false;
+	/** Interactable path. */
+	std::string interactablePath = "";
 	/** Smart pointer that owns the Interactable */
-	std::unique_ptr<Interactable> interactable;
+	Interactable interactable;
 
 	friend class cereal::access;
 
@@ -50,8 +53,6 @@ public:
 	/** Construct from a binary structure. */
 	explicit Prop(PropBin bin);
 	/** Dump the JSON of this Prop. */
-	// json dumpJson();
-	void applyJson(json j);
 	/** Get the source file, used for instantiating this Prop. */
 	std::string getSourcePath() const;
 	/** Set the Texture for this Prop. */
@@ -59,9 +60,9 @@ public:
 	/** Get the Texture for this Prop. */
 	Texture2D getTexture() const;
 	/** Set the Texture, using an image path. */
-	void setTextureFromPath(const std::string &imagePath);
+	void setTextureFromPath(const ImageRef &imagePath);
 	/** Get the path to the image used for this Prop. */
-	const char *getImagePath() const;
+	ImageRef getTexturePath() const;
 	/** Set the collision rectangle. */
 	void setCollisionRect(Rectangle collisionRect);
 	/** Set the tile position of this Prop. */
@@ -87,19 +88,24 @@ public:
 	/** Set the 'hasInteractable' flag. */
 	void setHasInteractable(bool value);
 	/** Get a pointer to the Interactable of this Prop. */
-	Interactable *getInteractable() const;
+	Interactable &getInteractable();
 	/** Set the type of this Prop's Interactable. */
-	void setInteractableType(const std::string &type);
+	void setInteractablePath(const std::string &path);
 	/** Get the type of this Prop's Interactable. */
-	std::string getInteractableType() const;
+	std::string getInteractablePath() const;
+	void setInteractableRef(const InteractableRef &path);
+	InteractableRef getInteractableRef();
 	/** Draw routine. */
 	void draw() const;
 
 	template <typename Archive>
 	void serialize(Archive &a) {
-		a(CEREAL_NVP(atlasRect), CEREAL_NVP(collisionRect), CEREAL_NVP(imagePath), CEREAL_NVP(hasInteractable),
-		  cereal::make_nvp("interactableType", getInteractableType()));
+		a(CEREAL_NVP(atlasRect), CEREAL_NVP(collisionRect), CEREAL_NVP(imagePath),
+		  cereal::make_nvp("interactablePath", getInteractablePath()));
 	}
+
+	void afterLoad() override;
+	void loadFile() override;
 };
 
 #include <cereal/types/polymorphic.hpp>

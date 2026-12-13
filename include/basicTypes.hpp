@@ -108,6 +108,18 @@ struct TileSetRef {
 	}
 };
 
+struct InteractableRef {
+	std::string path = "";
+
+	InteractableRef() {}
+	InteractableRef(const std::string &path) { this->path = path; }
+
+	template <class Archive>
+	void serialize(Archive &a) {
+		a(CEREAL_NVP(path));
+	}
+};
+
 struct ScriptRef {
 	std::string path = "";
 
@@ -205,7 +217,7 @@ typedef std::vector<std::string> StringVector;
 
 typedef std::variant<int, bool, std::string, Rectangle, Color, FontRef, ImageRef, VerticalAlignment,
 					 HorizontalAlignment, UIElementRef, NPatchInfo, InputC, StringVector, Vector2, TileSetRef,
-					 ScriptRef>
+					 ScriptRef, InteractableRef>
 	ElementProperty;
 
 struct Event {

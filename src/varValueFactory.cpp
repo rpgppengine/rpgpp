@@ -22,6 +22,7 @@ VarValueFactory::VarValueFactory() {
 	addT<Vector2>("Vector2");
 	addT<TileSetRef>("TileSetRef");
 	addT<ScriptRef>("ScriptRef");
+	addT<InteractableRef>("InteractableRef");
 }
 
 std::string VarValueFactory::getTitle(ElementProperty &prop) {

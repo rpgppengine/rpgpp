@@ -2,10 +2,13 @@
 
 #include <raylib.h>
 
+#include <fstream>
 #include <memory>
 #include <nlohmann/json.hpp>
 #include <stdexcept>
 
+#include "basicTypes.hpp"
+#include "cereal/archives/json.hpp"
 #include "game.hpp"
 #include "gamedata.hpp"
 #include "interactable.hpp"
@@ -17,7 +20,35 @@ using json = nlohmann::json;
 Prop::Prop()
 	: Resource(RPGPP_RESOURCE_PROP), worldPos(Vector2{}), tilePos(Vector2{}), atlasRect(), texture(), collisionRect() {}
 
+void Prop::afterLoad() {
+	Image img = Game::getResources().getUnpacker().loadImage(imagePath);
+	this->texture = LoadTextureFromImage(img);
+	UnloadImage(img);
+
+	setInteractablePath(interactablePath);
+	bool valid = false;
+	auto inter = Game::getResources().getUnpacker().loadT<Interactable>(interactablePath, valid);
+	if (valid) {
+		this->interactable = inter;
+	}
+}
+
+void Prop::loadFile() {
+	this->texture = LoadTexture(imagePath.c_str());
+
+	setInteractablePath(interactablePath);
+	if (FileExists(interactablePath.c_str())) {
+		std::ifstream stream(interactablePath);
+		{
+			cereal::JSONInputArchive ar(stream);
+			ar(interactable);
+		}
+		interactable.loadFile();
+	}
+}
+
 Prop::Prop(const std::string &filePath) : Prop() {
+	/*
 	this->sourcePath = filePath;
 	this->worldPos = Vector2{0, 0};
 	this->tilePos = Vector2{0, 0};
@@ -49,6 +80,7 @@ Prop::Prop(const std::string &filePath) : Prop() {
 		this->interactable = std::make_unique<Interactable>(intType, tilePos, _RPGPP_TILESIZE);
 	}
 	UnloadFileText(jsonString);
+	*/
 }
 
 Prop::Prop(Rectangle atlasRect, Vector2 worldPos) : Prop() {
@@ -58,7 +90,6 @@ Prop::Prop(Rectangle atlasRect, Vector2 worldPos) : Prop() {
 	this->tilePos = Vector2{worldPos.x / 16.0f, worldPos.y / 16.0f};
 	this->collisionRect = Rectangle{0, 0, 16, 16};
 	this->hasInteractable = false;
-	this->interactable = std::make_unique<Interactable>();
 }
 
 Prop::Prop(PropBin bin) : Prop() {
@@ -91,12 +122,9 @@ void Prop::setTexture(Texture2D texture_to_set) { this->texture = texture_to_set
 
 Texture2D Prop::getTexture() const { return texture; }
 
-void Prop::setTextureFromPath(const std::string &image_path) {
-	this->imagePath = image_path;
-	this->texture = LoadTexture(image_path.c_str());
-}
+void Prop::setTextureFromPath(const ImageRef &imagePath) { this->imagePath = imagePath.path; }
 
-const char *Prop::getImagePath() const { return this->imagePath.c_str(); }
+ImageRef Prop::getTexturePath() const { return this->imagePath; }
 
 void Prop::setCollisionRect(Rectangle collision_rect_to_set) { this->collisionRect = collision_rect_to_set; }
 
@@ -131,26 +159,18 @@ Vector2 Prop::getCollisionCenter() const {
 bool Prop::getHasInteractable() const { return hasInteractable; }
 void Prop::setHasInteractable(bool value) { this->hasInteractable = value; }
 
-Interactable *Prop::getInteractable() const {
-	if (hasInteractable) {
-		return interactable.get();
-	} else {
-		return nullptr;
-	}
+Interactable &Prop::getInteractable() { return interactable; }
+
+void Prop::setInteractablePath(const std::string &inter) {
+	this->interactablePath = inter;
+	this->hasInteractable = !inter.empty();
 }
 
-std::string Prop::getInteractableType() const {
-	if (interactable) return interactable->getType();
-	return "";
-}
+std::string Prop::getInteractablePath() const { return interactablePath; }
 
-void Prop::setInteractableType(const std::string &type) {
-	if (hasInteractable && interactable->getType() == type) {
-		return;
-	}
-	this->interactable->setType(type);
-	this->hasInteractable = true;
-}
+void Prop::setInteractableRef(const InteractableRef &inter) { setInteractablePath(inter.path); }
+
+InteractableRef Prop::getInteractableRef() { return interactablePath; }
 
 void Prop::draw() const {
 	Rectangle dest = {worldPos.x, worldPos.y, atlasRect.width * RPGPP_DRAW_MULTIPLIER,
