@@ -22,16 +22,6 @@
 #include "widgets/filePanels/filePanel.hpp"
 
 namespace editor {
-enum ResourceType {
-	RESOURCE_TILESET,
-	RESOURCE_ROOM,
-	RESOURCE_ACTOR,
-	RESOURCE_PROP,
-	RESOURCE_DIALOUGUE,
-	RESOURCE_UI,
-	RESOURCE_INVALID
-};
-
 struct ResourceFactory {
 	RPGPP_RESOURCE typeId;
 	bool textFileMode = false;

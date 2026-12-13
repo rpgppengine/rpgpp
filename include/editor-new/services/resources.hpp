@@ -10,6 +10,7 @@
 #include "utils/recentProjects.hpp"
 #include "utils/resourceTypeManager.hpp"
 #include "utils/variantPropertyFactory.hpp"
+#include "varValueFactory.hpp"
 namespace editor {
 class Resources {
 public:
@@ -31,6 +32,7 @@ public:
 	ResourceTypeManager &getTypes();
 	VariantPropertyFactory &getVariantFactory();
 	LspClient &getLspClient();
+	VarValueFactory &getVarValueFactory();
 
 	bool fileClipboardAvailable();
 	void setFileClipboard(const std::string &filePath);
@@ -52,6 +54,7 @@ private:
 	RecentProjects recentProjects;
 	ResourceTypeManager typeManager;
 	VariantPropertyFactory variantFactory;
+	VarValueFactory varValueFactory;
 	LspClient lspClient;
 };
 }  // namespace editor

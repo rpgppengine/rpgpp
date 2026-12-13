@@ -11,6 +11,7 @@
 #include "utils/recentProjects.hpp"
 #include "utils/resourceTypeManager.hpp"
 #include "utils/variantPropertyFactory.hpp"
+#include "varValueFactory.hpp"
 #include "widgets/windows/newProjectWindow.hpp"
 
 using namespace editor;
@@ -82,6 +83,10 @@ ResourceTypeManager &Resources::getTypes() { return typeManager; }
 
 VariantPropertyFactory &Resources::getVariantFactory() { return variantFactory; }
 
+LspClient &Resources::getLspClient() { return lspClient; }
+
+VarValueFactory &Resources::getVarValueFactory() { return varValueFactory; }
+
 void Resources::onNewProject() {
 	auto window = std::make_shared<NewProjectWindow>();
 	Editor::getInstance().getInterface().getEdui().add(window, edui::EDUI_MAX_LAYERS - 2);
@@ -111,5 +116,3 @@ void Resources::setFileClipboard(const std::string &filePath) {
 }
 
 std::string Resources::getFileClipboard() { return filePathClipboard; }
-
-LspClient &Resources::getLspClient() { return lspClient; }

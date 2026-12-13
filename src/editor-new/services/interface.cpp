@@ -38,8 +38,8 @@ void Interface::initEduiSettings() {
 	gui.loadThemesDir("resources/themes");
 	gui.loadTheme("RPG++ Light");
 
-	gui.loadTranslationNames("resources/langs.ini");
-	gui.loadTranslation("resources/en.ini");
+	gui.loadTranslationNames("resources/translations/langs.ini");
+	gui.loadTranslation("resources/translations/en.ini");
 
 	gui.setFont("resources/TerminusTTF-4.49.3.ttf", 96, 18, 0);
 

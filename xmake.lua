@@ -6,7 +6,7 @@ if is_plat("switch") then
 end
 
 add_requires("raylib", "nlohmann_json", "luajit", "pugixml", "tree-sitter", "tinyfiledialogs", "lua-language-server")
-add_requires("sol2", {configs = {includes_lua = false}})
+add_requires("sol2", { configs = { includes_lua = false } })
 add_rules("mode.debug", "mode.release")
 set_defaultmode("debug")
 
@@ -64,15 +64,8 @@ on_run( function ()
 	  "hint.enable": false
 	}
 	]], exporterPath)
-	--print(configContent)
 	io.writefile("luaconfig.json", configContent);
 
-	--[[
-	os.mkdir("build/")
-	os.execv("doxygen", { "doxygen.conf" })
-	os.execv("breathe-apidoc", { "-o", "docs/Dev", "-m", "-f", "build/doxygen/xml" })
-	os.execv("make", { "html" })
-	--]]
 	os.mkdir("mkdocs/docs/api")
 
 	print("Exporting Lua documentation..")
