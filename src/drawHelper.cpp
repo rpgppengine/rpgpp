@@ -13,3 +13,8 @@ void DrawRectangleLinesPro(Rectangle rect, Color color) {
 bool RectangleEquals(const Rectangle &a, const Rectangle &b) {
 	return (a.x == b.x) && (a.y == b.y) && (a.width == b.width) && (a.height == b.height);
 }
+
+Rectangle ScaleRectangle(Rectangle rect, float scale) {
+	Rectangle res = {rect.x * scale, rect.y * scale, rect.width * scale, rect.height * scale};
+	return res;
+}

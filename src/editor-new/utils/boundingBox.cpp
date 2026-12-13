@@ -151,8 +151,8 @@ void editor::BoundingBox::updateMouseCursor() {
 }
 
 void editor::BoundingBox::draw() {
-	DrawRectangleRec(rect, Fade(MAROON, 0.2f));
-	DrawRectangleLinesEx(rect, padding, Fade(MAROON, 0.8f));
+	DrawRectangleRec(rect, Fade(baseColor, 0.2f));
+	DrawRectangleLinesEx(rect, padding, Fade(baseColor, 0.8f));
 }
 
 void editor::BoundingBox::setMousePos(Vector2 mousePos) { this->mousePos = mousePos; }
@@ -171,6 +171,8 @@ void editor::BoundingBox::setPadding(float padding) {
 		this->padding = padding;
 	}
 }
+
+void editor::BoundingBox::setBaseColor(Color color) { baseColor = color; }
 
 bool editor::BoundingBox::isInRect() { return CheckCollisionPointRec(mousePos, rect); }
 

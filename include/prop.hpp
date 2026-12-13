@@ -95,6 +95,7 @@ public:
 	std::string getInteractablePath() const;
 	void setInteractableRef(const InteractableRef &path);
 	InteractableRef getInteractableRef();
+	Rectangle getRect() const;
 	/** Draw routine. */
 	void draw() const;
 

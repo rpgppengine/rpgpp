@@ -11,7 +11,7 @@ using namespace editor;
 void GridDraw::draw() {
 	for (int i = 0; i < rows; i++) {
 		for (int j = 0; j < columns; j++) {
-			Rectangle tileRect = {static_cast<float>((i * tileWidth)), static_cast<float>(j * tileHeight),
+			Rectangle tileRect = {static_cast<float>(j * tileWidth), static_cast<float>((i * tileHeight)),
 								  static_cast<float>(tileWidth), static_cast<float>(tileHeight)};
 			DrawRectangleLinesPro(tileRect, color);
 		}

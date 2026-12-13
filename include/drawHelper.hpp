@@ -7,5 +7,6 @@
 
 void DrawRectangleLinesPro(Rectangle rect, Color color);
 bool RectangleEquals(const Rectangle &a, const Rectangle &b);
+Rectangle ScaleRectangle(Rectangle rect, float scale);
 
 #endif

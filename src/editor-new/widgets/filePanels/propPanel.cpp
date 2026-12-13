@@ -3,12 +3,15 @@
 #include <memory>
 
 #include "basicTypes.hpp"
+#include "drawHelper.hpp"
 #include "editor.hpp"
 #include "prop.hpp"
 #include "raylib.h"
+#include "services/interface.hpp"
 #include "widgets/propertyList.hpp"
 #include "widgets/values/valuewidget.hpp"
 #include "widgets/windows/atlasRectDialog.hpp"
+#include "widgets/worldView/propCanvas.hpp"
 
 using namespace editor;
 
@@ -28,6 +31,18 @@ PropPanel::PropPanel() {
 									&Prop::setInteractableRef);
 
 	atlasButton->onClicked.connect([this] { showAtlasRectDialog(); });
+
+	// Canvas
+	canvas = std::make_shared<PropCanvas>();
+	canvas->setSize({1, -(PROPERTIES_WIDTH + INTERFACE_SPACING)}, {1, 0});
+	add(canvas);
+
+	canvas->onCollisionChanged.connect([this](Rectangle oldRect, Rectangle newRect) {
+		properties->getProperty(PROP_COLLISIONRECT)
+			->as<ValueWidgetT<Rectangle>>()
+			.onValueChanged.invoke(ScaleRectangle(oldRect, 1.0f / RPGPP_DRAW_MULTIPLIER),
+								   ScaleRectangle(newRect, 1.0f / RPGPP_DRAW_MULTIPLIER));
+	});
 }
 
 void PropPanel::init() {
@@ -37,6 +52,8 @@ void PropPanel::init() {
 	properties->getProperty(PROP_ATLASRECT)->setValue(prop.getAtlasRect());
 	properties->getProperty(PROP_COLLISIONRECT)->setValue(prop.getCollisionRect());
 	properties->getProperty(PROP_INTERACTABLE)->setValue(prop.getInteractableRef());
+
+	canvas->init(&prop);
 }
 
 void PropPanel::showAtlasRectDialog() {

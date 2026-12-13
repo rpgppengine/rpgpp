@@ -25,6 +25,7 @@ public:
 
 	void setSnap(float snap);
 	void setPadding(float padding);
+	void setBaseColor(Color color);
 
 private:
 	Vector2 mousePos = {0, 0};
@@ -32,6 +33,7 @@ private:
 	Rectangle rect;
 	Rectangle previousRect;
 	float padding = 2;
+	Color baseColor = MAROON;
 
 	MouseCursor lastCursor = MOUSE_CURSOR_DEFAULT;
 	std::bitset<8> resize = 0;

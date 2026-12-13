@@ -225,7 +225,6 @@ void Actor::draw() const {
 	DrawTexturePro(texture, atlasRect, worldRect, origin, rotation, WHITE);
 
 	bool debugDraw = false;
-
 	if (Game::isUsingBin()) {
 		debugDraw = Game::getBin().gameSet.debugDraw;
 	}

@@ -172,13 +172,17 @@ void Prop::setInteractableRef(const InteractableRef &inter) { setInteractablePat
 
 InteractableRef Prop::getInteractableRef() { return interactablePath; }
 
+Rectangle Prop::getRect() const {
+	Rectangle res = {worldPos.x, worldPos.y, atlasRect.width * RPGPP_DRAW_MULTIPLIER,
+					 atlasRect.height * RPGPP_DRAW_MULTIPLIER};
+	return res;
+}
+
 void Prop::draw() const {
-	Rectangle dest = {worldPos.x, worldPos.y, atlasRect.width * RPGPP_DRAW_MULTIPLIER,
-					  atlasRect.height * RPGPP_DRAW_MULTIPLIER};
+	Rectangle dest = getRect();
 	DrawTexturePro(texture, atlasRect, dest, Vector2{0, 0}, 0.0f, WHITE);
 
-	bool debugDraw = true;
-
+	bool debugDraw = false;
 	if (Game::isUsingBin()) {
 		debugDraw = Game::getBin().gameSet.debugDraw;
 	}

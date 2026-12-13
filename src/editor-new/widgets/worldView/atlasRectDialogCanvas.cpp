@@ -15,7 +15,9 @@ AtlasRectDialogCanvas::AtlasRectDialogCanvas() {
 
 	grid.tileWidth = 1;
 	grid.tileHeight = 1;
+
 	box.setPadding(1);
+	box.setBaseColor(BLUE);
 }
 
 void AtlasRectDialogCanvas::init(Texture &texture, Rectangle atlasRect) {
