@@ -1,3 +1,5 @@
+#include "raylib.h"
+#include "tinyfiledialogs.h"
 #define STR_IMPLEMENTATION
 #include "editor.hpp"
 

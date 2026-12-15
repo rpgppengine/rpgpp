@@ -7,6 +7,7 @@
 #include "edui/fileChooser.hpp"
 #include "edui/gui.hpp"
 #include "raylib.h"
+#include "services/interface.hpp"
 #include "utils/lspClient.hpp"
 #include "utils/recentProjects.hpp"
 #include "utils/resourceTypeManager.hpp"
@@ -36,11 +37,11 @@ void Resources::unload() {
 }
 
 void Resources::loadResources() {
-	std::filesystem::path editorBase = GetWorkingDirectory();
+	std::filesystem::path editorBase = Editor::getInstance().getResourcesPath().parent_path();
 	editorBase /= "game";
 	interpreterPath = editorBase.string();
 
-	auto files = LoadDirectoryFilesEx("resources", ".ttf;.otf;.png;.jpg", false);
+	auto files = LoadDirectoryFilesEx(Editor::getInstance().getResourcesPath().c_str(), ".ttf;.otf;.png;.jpg", false);
 	for (int i = 0; i < files.count; i++) {
 		std::string title = GetFileName(files.paths[i]);
 		if (IsFileExtension(files.paths[i], ".ttf") || IsFileExtension(files.paths[i], ".otf")) {
@@ -89,7 +90,7 @@ VarValueFactory &Resources::getVarValueFactory() { return varValueFactory; }
 
 void Resources::onNewProject() {
 	auto window = std::make_shared<NewProjectWindow>();
-	Editor::getInstance().getInterface().getEdui().add(window, edui::EDUI_MAX_LAYERS - 2);
+	Editor::getInstance().getInterface().getEdui().add(window, INTERFACE_DIALOG_LAYER);
 	Editor::getInstance().getInterface().getEdui().deferFlag = true;
 }
 
@@ -104,7 +105,7 @@ void Resources::onOpenProject() {
 		}
 	});
 
-	Editor::getInstance().getInterface().getEdui().add(fileDialog, edui::EDUI_MAX_LAYERS - 1);
+	Editor::getInstance().getInterface().showTopWindow(fileDialog);
 	Editor::getInstance().getInterface().getEdui().deferFlag = true;
 }
 

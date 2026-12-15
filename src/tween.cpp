@@ -2,6 +2,7 @@
 
 #include <cmath>
 
+#include "drawHelper.hpp"
 #include "raylib.h"
 
 std::array<std::function<float(float)>, TWEEN_TYPE_MAX> TweenProvider::arr;
@@ -94,53 +95,114 @@ void TweenProvider::setupTweenFuncs() {
 
 float linear(float t) { return t; }
 
-float inSine(float t) { return 1 - std::cos((t * PI) / 2); }
+float inSine(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+	return 1 - std::cos((t * PI) / 2);
+}
 
-float outSine(float t) { return std::sin((t * PI) / 2); }
+float outSine(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+	return std::sin((t * PI) / 2);
+}
 
-float inOutSine(float t) { return -(std::cos(PI * t) - 1) / 2; }
+float inOutSine(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+	return -(std::cos(PI * t) - 1) / 2;
+}
 
-float inQuad(float t) { return t * t; }
+float inQuad(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+	return t * t;
+}
 
-float outQuad(float t) { return 1 - (1 - t) * (1 - t); }
+float outQuad(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+	return 1 - (1 - t) * (1 - t);
+}
 
-float inOutQuad(float t) { return t < 0.5f ? 2 * t * t : 1 - std::pow(-2 * t + 2, 2) / 2; }
+float inOutQuad(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+	return t < 0.5f ? 2 * t * t : 1 - std::pow(-2 * t + 2, 2) / 2;
+}
 
-float inCubic(float t) { return t * t * t; }
+float inCubic(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+	return t * t * t;
+}
 
-float outCubic(float t) { return 1 - std::pow(1 - t, 3); }
+float outCubic(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+	return 1 - std::pow(1 - t, 3);
+}
 
-float inOutCubic(float t) { return t < 0.5f ? 4 * t * t * t : 1 - std::pow(-2 * t + 2, 3) / 2; }
+float inOutCubic(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+	return t < 0.5f ? 4 * t * t * t : 1 - std::pow(-2 * t + 2, 3) / 2;
+}
 
-float inQuart(float t) { return t * t * t * t; }
+float inQuart(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+	return t * t * t * t;
+}
 
-float outQuart(float t) { return 1 - std::pow(1 - t, 4); }
+float outQuart(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+	return 1 - std::pow(1 - t, 4);
+}
 
-float inOutQuart(float t) { return t < 0.5f ? 8 * t * t * t * t : 1 - std::pow(-2 * t + 2, 4) / 2; }
+float inOutQuart(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+	return t < 0.5f ? 8 * t * t * t * t : 1 - std::pow(-2 * t + 2, 4) / 2;
+}
 
-float inQuint(float t) { return t * t * t * t * t; }
+float inQuint(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+	return t * t * t * t * t;
+}
 
-float outQuint(float t) { return 1 - std::pow(1 - t, 5); }
+float outQuint(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+	return 1 - std::pow(1 - t, 5);
+}
 
-float inOutQuint(float t) { return t < 0.5f ? 16.0f * t * t * t * t * t : 1 - std::pow(-2 * t + 2, 5) / 2.0f; }
+float inOutQuint(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+	return t < 0.5f ? 16.0f * t * t * t * t * t : 1 - std::pow(-2 * t + 2, 5) / 2.0f;
+}
 
-float inExpo(float t) { return t == 0 ? 0 : std::pow(2, 10 * t - 10); }
+float inExpo(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+	return t == 0 ? 0 : std::pow(2, 10 * t - 10);
+}
 
-float outExpo(float t) { return t == 1 ? 1 : 1 - std::pow(2, -10 * t); }
+float outExpo(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+	return t == 1 ? 1 : 1 - std::pow(2, -10 * t);
+}
 
 float inOutExpo(float t) {
+	t = constrain(t, 0.0f, 1.0f);
 	return t == 0 ? 0 : t == 1 ? 1 : t < 0.5f ? std::pow(2, 20 * t - 10) / 2 : (2 - std::pow(2, -20 * t + 10)) / 2;
 }
 
-float inCirc(float t) { return 1 - std::sqrt(1 - std::pow(t, 2)); }
+float inCirc(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+	return 1 - std::sqrt(1 - std::pow(t, 2));
+}
 
-float outCirc(float t) { return std::sqrt(1 - std::pow(t - 1, 2)); }
+float outCirc(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+	return std::sqrt(1 - std::pow(t - 1, 2));
+}
 
 float inOutCirc(float t) {
+	t = constrain(t, 0.0f, 1.0f);
 	return t < 0.5f ? (1 - std::sqrt(1 - std::pow(2 * t, 2))) / 2 : (std::sqrt(1 - std::pow(-2 * t + 2, 2)) + 1) / 2;
 }
 
 float inBack(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+
 	const float c1 = 1.70158;
 	const float c2 = c1 + 1.0f;
 
@@ -148,6 +210,8 @@ float inBack(float t) {
 }
 
 float outBack(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+
 	const float c1 = 1.70158;
 	const float c2 = c1 + 1.0f;
 
@@ -155,6 +219,8 @@ float outBack(float t) {
 }
 
 float inOutBack(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+
 	const float c1 = 1.70158;
 	const float c2 = c1 + 1.0f;
 
@@ -163,18 +229,24 @@ float inOutBack(float t) {
 }
 
 float inElastic(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+
 	const float c4 = (2 * PI) / 3;
 
 	return t == 0 ? 0 : t == 1 ? 1 : -std::pow(2, 10 * t - 10) * std::sin((t * 10 - 10.75f) * c4);
 }
 
 float outElastic(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+
 	const float c4 = (2 * PI) / 3;
 
 	return t == 0 ? 0 : t == 1 ? 1 : -std::pow(2, -10 * t) * std::sin((t * 10 - 0.75f) * c4) + 1;
 }
 
 float inOutElastic(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+
 	const float c5 = (2 * PI) / 4.5f;
 
 	return t == 0	  ? 0
@@ -183,21 +255,32 @@ float inOutElastic(float t) {
 					  : std::pow(2, -20 * t + 10) * std::sin((t * 20 - 11.125f) * c5) / 2 + 1;
 }
 
-float inBounce(float t) { return 1 - outBounce(t - 1); }
+float inBounce(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+	return 1 - outBounce(t - 1);
+}
 
 float outBounce(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+
 	const float n1 = 7.5625f;
 	const float d1 = 2.75f;
 
 	if (t < 1.0f / d1) {
 		return n1 * t * t;
 	} else if (t < 2.0f / d1) {
-		return n1 * (t -= 1.5f / d1) * t + 0.75f;
+		t -= 1.5f / d1;
+		return n1 * t * t + 0.75f;
 	} else if (t < 2.5f / d1) {
-		return n1 * (t -= 2.25f / d1) * t + 0.9375f;
+		t -= 2.25f / d1;
+		return n1 * t * t + 0.9375f;
 	} else {
-		return n1 * (t -= 2.625f / d1) * t + 0.984375f;
+		t -= 2.625f / d1;
+		return n1 * t * t + 0.984375f;
 	}
 }
 
-float inOutBounce(float t) { return t < 0.5f ? (1 - outBounce(1 - 2 * t)) / 2 : (1 + outBounce(2 * t - 1)) / 2; }
+float inOutBounce(float t) {
+	t = constrain(t, 0.0f, 1.0f);
+	return t < 0.5f ? (1 - outBounce(1 - 2 * t)) / 2 : (1 + outBounce(2 * t - 1)) / 2;
+}

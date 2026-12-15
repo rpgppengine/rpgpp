@@ -13,7 +13,7 @@
 #include "raylib.h"
 
 namespace edui {
-const int EDUI_MAX_LAYERS = 5;
+const int EDUI_MAX_LAYERS = 10;
 const int EDUI_DEFAULT_HEIGHT = 16;
 const int EDUI_SECONDARY_HEIGHT = 26;
 

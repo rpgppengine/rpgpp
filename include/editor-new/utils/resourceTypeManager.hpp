@@ -15,6 +15,7 @@
 
 #include "cereal/archives/json.hpp"
 #include "cereal/archives/portable_binary.hpp"
+#include "cereal/details/helpers.hpp"
 #include "edui/container.hpp"
 #include "edui/fileChooser.hpp"
 #include "raylib.h"
@@ -22,11 +23,16 @@
 #include "widgets/filePanels/filePanel.hpp"
 
 namespace editor {
+struct ResourceIoResult {
+	bool success = false;
+	std::string message;
+};
+
 struct ResourceFactory {
 	RPGPP_RESOURCE typeId;
 	bool textFileMode = false;
 	std::function<std::unique_ptr<Resource>(std::string)> instantiate;
-	std::function<void(std::filesystem::path, std::unique_ptr<Resource> &)> load;
+	std::function<ResourceIoResult(std::filesystem::path, std::unique_ptr<Resource> &)> load;
 	std::function<void(std::filesystem::path, std::unique_ptr<Resource> &)> save;
 	std::function<std::string(std::filesystem::path)> saveBin;
 	std::function<std::shared_ptr<FilePanel>()> createPanel;
@@ -59,12 +65,22 @@ public:
 
 			if (!asTextFile) {
 				data.load = [](std::filesystem::path fpath, std::unique_ptr<Resource> &out) {
+					ResourceIoResult res;
+					res.success = true;
+
 					std::ifstream stream(fpath);
 
 					out = std::make_unique<T>();
-					T &res = out->as<T>();
-					cereal::JSONInputArchive ar(stream);
-					ar(res);
+					T &resource = out->as<T>();
+					try {
+						cereal::JSONInputArchive ar(stream);
+						ar(resource);
+					} catch (cereal::Exception &e) {
+						res.success = false;
+						res.message = e.what();
+					}
+
+					return res;
 				};
 				data.save = [](std::filesystem::path fpath, std::unique_ptr<Resource> &ptr) {
 					std::ofstream stream(fpath);
@@ -92,6 +108,7 @@ public:
 			} else {
 				data.load = [](std::filesystem::path fpath, std::unique_ptr<Resource> &out) {
 					out = std::make_unique<T>();
+					return ResourceIoResult{true, ""};
 				};
 				data.save = [](std::filesystem::path fpath, std::unique_ptr<Resource> &ptr) {
 					SaveFileText(fpath.string().c_str(), "--write your text here");

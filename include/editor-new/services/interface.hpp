@@ -14,6 +14,7 @@
 
 namespace editor {
 const int INTERFACE_SPACING = 4;
+const int INTERFACE_DIALOG_LAYER = 4;
 
 class Interface {
 public:

@@ -1,7 +1,9 @@
 #include "services/interface.hpp"
 
 #include <cstddef>
+#include <filesystem>
 #include <memory>
+#include <string>
 
 #include "editor.hpp"
 #include "edui/gui.hpp"
@@ -35,13 +37,20 @@ void Interface::unload() { gui.unload(); }
 edui::Gui &Interface::getEdui() { return gui; }
 
 void Interface::initEduiSettings() {
-	gui.loadThemesDir("resources/themes");
+	std::filesystem::path resourcesPath = Editor::getInstance().getResourcesPath();
+
+	std::string themesDir = (resourcesPath / "themes").string();
+	gui.loadThemesDir(themesDir);
 	gui.loadTheme("RPG++ Light");
 
-	gui.loadTranslationNames("resources/translations/langs.ini");
-	gui.loadTranslation("resources/translations/en.ini");
+	std::string translationNames = (resourcesPath / "translations" / "langs.ini").string();
+	gui.loadTranslationNames(translationNames);
 
-	gui.setFont("resources/TerminusTTF-4.49.3.ttf", 96, 18, 0);
+	std::string enTranslation = (resourcesPath / "translations" / "en.ini").string();
+	gui.loadTranslation(enTranslation);
+
+	std::string fontPath = (resourcesPath / "TerminusTTF-4.49.3.ttf").string();
+	gui.setFont(fontPath.c_str(), 96, 18, 0);
 
 	gui.loadIconsFile("resources/iconset.rgi");
 }
@@ -126,7 +135,7 @@ void Interface::showErrorMessage(const std::string &message) {
 	messageBox->setSize({0, EDITOR_CHILD_WINDOW_WIDTH}, {0, EDITOR_CHILD_WINDOW_HEIGHT});
 	messageBox->centerLayout();
 	messageBox->setText(message);
-	gui.add(messageBox, edui::EDUI_MAX_LAYERS - 1);
+	gui.add(messageBox, INTERFACE_DIALOG_LAYER);
 }
 
 void Interface::showProjectScreen() {

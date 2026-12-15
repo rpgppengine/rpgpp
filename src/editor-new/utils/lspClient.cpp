@@ -37,7 +37,7 @@ LspClient::~LspClient() { unload(); }
 void LspClient::start() {
 	unload();
 
-	std::filesystem::path currentDir = GetWorkingDirectory();
+	std::filesystem::path currentDir = Editor::getInstance().getResourcesPath().parent_path();
 	std::filesystem::path lspWorkingDir = currentDir / "luals" / "bin";
 	std::filesystem::path lspExecPath = lspWorkingDir / "lua-language-server";
 	std::filesystem::path lspMainPath = currentDir / "luals" / "main.lua";
@@ -49,8 +49,6 @@ void LspClient::start() {
 
 	std::string configArg = "--configpath=" + configStr;
 	const char *cmd[] = {execPathStr.c_str(), configArg.c_str(), nullptr};
-
-	// const char *cmd[] = {execPathStr.c_str(), nullptr};
 
 	int result = subprocess_create(cmd, subprocess_option_search_user_path | subprocess_option_no_window, &process);
 
@@ -90,7 +88,7 @@ void LspClient::unload() {
 }
 
 void LspClient::writeLuaConfig() {
-	std::filesystem::path currentDir = GetWorkingDirectory();
+	std::filesystem::path currentDir = Editor::getInstance().getResourcesPath().parent_path();
 	std::filesystem::path luaConfigPath = currentDir / "resources" / "luaconfig" / ".luarc.json";
 	std::filesystem::path workspaceLibrary = currentDir / "resources" / "luadef";
 

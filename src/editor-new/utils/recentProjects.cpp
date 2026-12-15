@@ -10,7 +10,7 @@
 using namespace editor;
 
 RecentProjects::RecentProjects() {
-	path = GetWorkingDirectory();
+	path = GetApplicationDirectory();
 	path /= RECENT_FILE;
 
 	if (!std::filesystem::exists(path)) {

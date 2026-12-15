@@ -53,7 +53,12 @@ void ViewerPanel::openFile(const std::string &fullPath) {
 		auto &category = types.getCategory(typeTitle);
 
 		std::unique_ptr<Resource> ptr;
-		factory.load(fullPath, ptr);
+		auto ioResult = factory.load(fullPath, ptr);
+		if (!ioResult.success) {
+			Editor::getInstance().getInterface().showErrorMessage(ioResult.message);
+			return;
+		}
+
 		if (!factory.textFileMode) {
 			ptr->loadFile();
 		}

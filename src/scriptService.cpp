@@ -27,17 +27,21 @@ static int wrap_exceptions(lua_State *L, lua_CFunction f) {
 
 ScriptService::ScriptService() {
 	state.open_libraries(sol::lib::base, sol::lib::string, sol::lib::os, sol::lib::table);
+	/*
 	lua_pushlightuserdata(state.lua_state(), (void *)wrap_exceptions);
 	luaJIT_setmode(state.lua_state(), -1, LUAJIT_MODE_WRAPCFUNC | LUAJIT_MODE_ON);
 	lua_pop(state.lua_state(), 1);
+	*/
 	setLua(state);
 }
 
 ScriptService::ScriptService(bool typesOnly) {
 	state.open_libraries(sol::lib::base, sol::lib::string, sol::lib::os, sol::lib::table);
+	/*
 	lua_pushlightuserdata(state.lua_state(), (void *)wrap_exceptions);
 	luaJIT_setmode(state.lua_state(), -1, LUAJIT_MODE_WRAPCFUNC | LUAJIT_MODE_ON);
 	lua_pop(state.lua_state(), 1);
+	*/
 	setLua(state, typesOnly);
 }
 

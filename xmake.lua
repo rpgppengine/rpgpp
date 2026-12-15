@@ -5,8 +5,8 @@ if is_plat("switch") then
 	set_arch("arm64")
 end
 
-add_requires("raylib", "nlohmann_json", "luajit", "pugixml", "tree-sitter", "tinyfiledialogs", "lua-language-server")
-add_requires("sol2", { configs = { includes_lua = false } })
+add_requires("raylib", "nlohmann_json", "pugixml", "tree-sitter", "tinyfiledialogs", "lua-language-server")
+add_requires("sol2", { configs = { includes_lua = true } })
 add_rules("mode.debug", "mode.release")
 set_defaultmode("debug")
 
@@ -20,11 +20,10 @@ end
 
 target("rpgpp")
 set_kind("static")
-add_packages("raylib", "sol2", "nlohmann_json", "luajit", "pugixml", "tinyfiledialogs", { public = true })
+add_packages("raylib", "sol2", "nlohmann_json", "pugixml", "tinyfiledialogs", { public = true })
 set_languages("cxx17")
 add_includedirs("include/", "include/lua/", "include/ui_elements/")
 add_files("src/*.cpp", "src/lua/*.cpp", "src/ui_elements/*.cpp")
-add_defines("SOL_LUAJIT")
 
 target("rpgpplua")
 set_kind("shared")
@@ -93,6 +92,18 @@ set_menu {
 	description = "Serve the project's documentation."
 }
 
+task("appbundle")
+on_run( function ()
+	print(os.scriptdir())
+	import("tools.appbundle")
+	appbundle.makeAppBundle("x86_64", "debug")
+end)
+
+set_menu {
+	usage = "xmake appbundle",
+	description = "Bundle the project as a MacOS app bundle."
+}
+
 target("ts-lua")
 set_kind("static")
 add_includedirs("include/ts_lua/tree_sitter", { public = true })
@@ -111,10 +122,13 @@ set_kind("binary")
 if is_plat("windows") then
 	add_cxxflags("/permissive-")
 end
+if is_plat("macosx") then
+	add_defines("__APPLE__")
+end
 set_languages("cxx17")
 add_includedirs("include/", "include/editor-new/")
 add_files("src/editor-new/**.cpp")
-add_packages("tree-sitter", "raylib", "nlohmann_json", "luajit", "pugixml", "lua-language-server")
+add_packages("tree-sitter", "raylib", "nlohmann_json", "pugixml", "lua-language-server")
 add_deps("rpgpp", "edui", "ts-lua")
 after_build( function (target)
 	os.cp("$(curdir)/resources", "./build/$(plat)/$(arch)/$(mode)/", { async = true })
@@ -124,13 +138,10 @@ after_build( function (target)
 		os.cp("./build/$(plat)/$(arch)/$(mode)/librpgpp.a", "$(curdir)/game-src/lib/librpgpp.a", { async = true })
 		os.cp("./build/$(plat)/$(arch)/$(mode)/librpgpplua.so", "$(curdir)/game-src/lib/librpgpplua.so",
 			{ async = true })
-		os.cp(path.join(target:pkg("luajit"):installdir(), "bin/luajit*"), "$(curdir)/execs/luajit", { async = true })
 	end
 	if is_plat("windows") then
 		os.cp("$(builddir)/$(plat)/$(arch)/$(mode)/rpgpplua.lib", "$(curdir)/game-src/lib/rpgpplua.lib", { async = true })
 		os.cp("$(builddir)/$(plat)/$(arch)/$(mode)/rpgpplua.dll", "$(curdir)/game-src/lib/rpgpplua.dll", { async = true })
-		os.cp(path.join(target:pkg("luajit"):installdir(), "bin/luajit.exe"), "$(curdir)/execs/luajit.exe",
-			{ async = true })
 	end
 	os.cp("$(curdir)/game-src", "./build/$(plat)/$(arch)/$(mode)/", { async = true })
 	os.cp("$(curdir)/execs", "./build/$(plat)/$(arch)/$(mode)/", { async = true })

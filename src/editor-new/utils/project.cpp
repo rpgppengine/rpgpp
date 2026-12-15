@@ -22,6 +22,7 @@
 #include "raylib.h"
 #include "resource.hpp"
 #include "rres.h"
+#include "services/interface.hpp"
 #include "services/resources.hpp"
 #include "tileset.hpp"
 #include "utils/resourcePacker.hpp"
@@ -81,8 +82,7 @@ void Project::create(const std::string &title, const std::string &dirPath) {
 		ar(*this);
 	}
 
-	std::filesystem::path defaultsDir = GetWorkingDirectory();
-	defaultsDir /= "resources";
+	std::filesystem::path defaultsDir = Editor::getInstance().getResourcesPath();
 	defaultsDir /= "defaults";
 	for (auto dirEntry : std::filesystem::recursive_directory_iterator(defaultsDir)) {
 		if (std::filesystem::is_directory(dirEntry)) {
@@ -181,7 +181,7 @@ void Project::spawnGame() {
 
 	outputWindow->centerLayout();
 	outputWindow->onDeleted.connect([this] { outputOpen = false; });
-	Editor::getInstance().getInterface().getEdui().add(outputWindow, edui::EDUI_MAX_LAYERS - 1);
+	Editor::getInstance().getInterface().getEdui().add(outputWindow, INTERFACE_DIALOG_LAYER);
 }
 
 std::string Project::getTitle() { return title; }

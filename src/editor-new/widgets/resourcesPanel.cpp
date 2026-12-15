@@ -160,8 +160,11 @@ void ResourcesPanel::addItem(const std::string &path) {
 		}
 
 		button->onClicked.connect([path] {
-			auto viewer = Editor::getInstance().getInterface().getViewerPanel();
-			viewer->openFile(path);
+			auto extC = GetFileExtension(path.c_str());
+			if (extC != nullptr) {
+				auto viewer = Editor::getInstance().getInterface().getViewerPanel();
+				viewer->openFile(path);
+			}
 		});
 	}
 	button->onRightClicked.connect([this, path] { showContextMenu(path); });

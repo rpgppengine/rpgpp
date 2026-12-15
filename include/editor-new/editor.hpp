@@ -1,5 +1,7 @@
 #ifndef _EDITOR_EDITOR_H
 #define _EDITOR_EDITOR_H
+#include <filesystem>
+
 #include "scriptService.hpp"
 #define RAYGUI_CUSTOM_ICONS
 #include <memory>
@@ -29,6 +31,8 @@ public:
 	ScriptService &getScripts();
 	Resources &getResources();
 	Interface &getInterface();
+
+	std::filesystem::path getResourcesPath();
 
 private:
 	static Editor *instance;
