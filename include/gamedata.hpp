@@ -9,6 +9,9 @@
 #include <cereal/types/variant.hpp>
 #include <cereal/types/vector.hpp>
 #include <cstdint>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <map>
 #include <memory>
 #include <string>
@@ -17,12 +20,15 @@
 
 #include "actor.hpp"
 #include "basicTypes.hpp"
+#include "cereal/archives/json.hpp"
 #include "cereal/cereal.hpp"
+#include "cereal/details/helpers.hpp"
 #include "dialogueBalloon.hpp"
 #include "drawHelper.hpp"
 #include "prop.hpp"
 #include "resource.hpp"
 #include "roomtypes.hpp"
+#include "sysDialogs.hpp"
 #include "tileset.hpp"
 #include "uitypes.hpp"
 
@@ -106,5 +112,23 @@ struct DataSerialization {
 
 void serializeDataToFile(std::string fileName, GameData data);
 GameData deserializeFile(std::string fileName);
+
+template <typename T>
+T deserializeResource(const std::filesystem::path &filePath, bool &valid) {
+	T res;
+
+	try {
+		std::ifstream stream(filePath);
+		cereal::JSONInputArchive ar(stream);
+		ar(res);
+		valid = true;
+	} catch (cereal::Exception ex) {
+		valid = false;
+		MessageBox("File load error", TextFormat("Could not load %s: %s", filePath.string().c_str(), ex.what()),
+				   MessageType::OK, MessageIconType::ERROR, MessageDefaultButton::OK);
+	}
+
+	return res;
+}
 
 #endif

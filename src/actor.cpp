@@ -385,9 +385,9 @@ bool Actor::hasInteractable() { return ownsInteractable; }
 
 void Actor::setHasInteractable(bool value) { ownsInteractable = value; }
 
-Interactable *Actor::getInteractable() { return interactable.get(); }
+Interactable *Actor::getInteractable() { return &interactable; }
 
 void Actor::setInteractableFromPath(const std::string &path) {
-	interactable = std::make_unique<Interactable>(path);
+	// interactable = std::make_unique<Interactable>(path);
 	ownsInteractable = true;
 }

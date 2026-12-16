@@ -11,15 +11,19 @@
 
 #include "actor.hpp"
 #include "actorContainer.hpp"
+#include "actorsLayer.hpp"
 #include "collisionsContainer.hpp"
+#include "collisionsLayer.hpp"
 #include "game.hpp"
 #include "gamedata.hpp"
 #include "interactable.hpp"
 #include "interactablesContainer.hpp"
 #include "prop.hpp"
 #include "propsContainer.hpp"
+#include "propsLayer.hpp"
 #include "resource.hpp"
 #include "tilemap.hpp"
+#include "tilesLayer.hpp"
 #include "tileset.hpp"
 
 using json = nlohmann::json;
@@ -42,6 +46,15 @@ Room::Room() : Resource(RPGPP_RESOURCE_ROOM) {
 	this->tileMap = std::make_unique<TileMap>();
 	this->actors = std::make_unique<ActorContainer>();
 	this->player = std::make_unique<Player>();
+
+	//
+	roomLayers[ROOM_TILES] = std::make_unique<TilesLayer>();
+	roomLayers[ROOM_COLLISIONS] = std::make_unique<CollisionsLayer>();
+	roomLayers[ROOM_PROPS] = std::make_unique<PropsLayer>();
+	roomLayers[ROOM_ACTORS] = std::make_unique<ActorsLayer>();
+	for (auto &layer : roomLayers) {
+		layer->setWorldTileSize(worldTileSize);
+	}
 }
 
 void Room::afterLoad() {
@@ -56,7 +69,32 @@ void Room::afterLoad() {
 	props->init(binData.props);
 	interactables->init(binData.interactables);
 
+	for (auto &layer : roomLayers) {
+		layer->afterLoad();
+	}
+
+	roomLayers[ROOM_TILES]->as<TilesLayer>().setTileSet(ts);
 	player->setFromBin(Game::getResources().getUnpacker().getMinData().gameSet.playerActorPath);
+}
+
+void Room::loadFile() {
+	bool tileSetValid = false;
+	auto ts = deserializeResource<TileSet>(binData.tileSet, tileSetValid);
+	ts.loadFile();
+
+	/*
+	tileMap->setTileSet(ts);
+	tileMap->setTiles(binData.tiles);
+
+	collisions->init(binData.collisions);
+	props->init(binData.props);
+	interactables->init(binData.interactables);
+	*/
+
+	roomLayers[ROOM_TILES]->as<TilesLayer>().setTileSet(ts);
+	for (auto &layer : roomLayers) {
+		layer->loadFile();
+	}
 }
 
 Room::Room(const std::string &fileName, int tileSize, bool createPlayer) : Resource(RPGPP_RESOURCE_ROOM) {
@@ -232,18 +270,28 @@ Room::Room(const RoomBin &bin) : Room() {
 }
 
 void Room::unload() const {
+	/*
 	tileMap->unload();
 
 	for (auto &[vect, actor] : actors->getObjects()) {
 		actor.actor.unload();
+	}
+	*/
+	for (auto &layer : roomLayers) {
+		layer->unload();
 	}
 
 	player->unload();
 }
 
 void Room::update() {
+	/*
 	for (auto &[vect, actor] : actors->getObjects()) {
 		actor.actor.update();
+	}
+	*/
+	for (auto &layer : roomLayers) {
+		layer->update();
 	}
 	player->update();
 	if (!lock) updateCamera();
@@ -269,8 +317,10 @@ void Room::updateCamera() {
 void Room::draw() const {
 	BeginMode2D(camera);
 
-	this->tileMap->draw();
+	// this->tileMap->draw();
+	roomLayers[ROOM_TILES]->draw();
 
+	/*
 	bool debugDraw = true;
 
 	if (Game::isUsingBin()) {
@@ -291,7 +341,9 @@ void Room::draw() const {
 			DrawRectangleRec(rect, Fade(RED, 0.5f));
 		}
 	}
+	*/
 
+	/*
 	for (auto &[pos, prop] : props->getObjects()) {
 		if (prop->getCollisionCenter().y <= player->getCollisionCenterPos().y) {
 			prop->draw();
@@ -303,9 +355,13 @@ void Room::draw() const {
 			actor.draw();
 		}
 	}
+	*/
+	roomLayers[ROOM_PROPS]->drawBeforeY(player->getCollisionCenterPos().y);
+	roomLayers[ROOM_ACTORS]->drawBeforeY(player->getCollisionCenterPos().y);
 
 	player->draw();
 
+	/*
 	for (auto &[pos, prop] : props->getObjects()) {
 		if (prop->getCollisionCenter().y > player->getCollisionCenterPos().y) {
 			prop->draw();
@@ -317,6 +373,11 @@ void Room::draw() const {
 			actor.draw();
 		}
 	}
+	*/
+	roomLayers[ROOM_PROPS]->drawAfterY(player->getCollisionCenterPos().y);
+	roomLayers[ROOM_ACTORS]->drawAfterY(player->getCollisionCenterPos().y);
+
+	roomLayers[ROOM_COLLISIONS]->draw();
 
 	EndMode2D();
 }

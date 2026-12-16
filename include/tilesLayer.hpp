@@ -1,0 +1,27 @@
+#ifndef _RPGPP_TILESLAYER_H
+#define _RPGPP_TILESLAYER_H
+
+#include "basicTypes.hpp"
+#include "raylib.h"
+#include "roomLayer.hpp"
+#include "tile.hpp"
+#include "tileset.hpp"
+
+class TilesLayer : public RoomLayerT<Tile> {
+private:
+	float alpha = 1;
+	TileSet tileSet;
+	void drawTile(IVector key);
+
+public:
+	TilesLayer();
+	void draw(float alpha = 1) override;
+	void unload() override;
+
+	void setWithArgument(IVector key, ElementProperty arg) override;
+
+	void placeTile(IVector tilePos, IVector atlasTilePos);
+	void setTileSet(const TileSet &tileSet);
+};
+
+#endif

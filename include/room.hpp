@@ -4,7 +4,9 @@
 #include "baseContainer.hpp"
 #include "propsContainer.hpp"
 #include "resource.hpp"
+#include "roomLayer.hpp"
 #include "roomtypes.hpp"
+#include "tween.hpp"
 constexpr const char *DEFAULT_PLAYER_PATH = "actors/playerActor.ractor";
 
 class Player;
@@ -25,6 +27,8 @@ using json = nlohmann::json;
 #include "player.hpp"
 #include "prop.hpp"
 #include "tilemap.hpp"
+
+enum RoomLayerId { ROOM_TILES, ROOM_COLLISIONS, ROOM_ACTORS, ROOM_PROPS };
 
 /**
  * This class represents a game's room. It can contain the Player,
@@ -54,6 +58,9 @@ private:
 	std::unique_ptr<ActorContainer> actors;
 	/** This Room's only Player. */
 	std::unique_ptr<Player> player;
+
+	std::array<std::unique_ptr<RoomLayer>, 4> roomLayers;
+
 	void updateCamera();
 
 	RoomData binData;
@@ -125,6 +132,7 @@ public:
 	}
 
 	void afterLoad() override;
+	void loadFile() override;
 };
 
 #include <cereal/types/polymorphic.hpp>

@@ -118,7 +118,7 @@ Prop::Prop(PropBin bin) : Prop() {
 
 std::string Prop::getSourcePath() const { return sourcePath; }
 
-void Prop::setTexture(Texture2D texture_to_set) { this->texture = texture_to_set; }
+void Prop::setTexture(Texture2D texture) { this->texture = texture; }
 
 Texture2D Prop::getTexture() const { return texture; }
 
@@ -126,11 +126,11 @@ void Prop::setTextureFromPath(const ImageRef &imagePath) { this->imagePath = ima
 
 ImageRef Prop::getTexturePath() const { return this->imagePath; }
 
-void Prop::setCollisionRect(Rectangle collision_rect_to_set) { this->collisionRect = collision_rect_to_set; }
+void Prop::setCollisionRect(Rectangle collisionRect) { this->collisionRect = collisionRect; }
 
-void Prop::setWorldTilePos(Vector2 world_pos_to_set, int tileSize) {
-	this->worldPos = Vector2{world_pos_to_set.x * tileSize, world_pos_to_set.y * tileSize};
-	this->tilePos = world_pos_to_set;
+void Prop::setWorldTilePos(Vector2 worldPos, int tileSize) {
+	this->worldPos = Vector2{worldPos.x * tileSize, worldPos.y * tileSize};
+	this->tilePos = worldPos;
 }
 
 void Prop::setWorldPos(Vector2 world_pos_to_set) { this->worldPos = world_pos_to_set; }

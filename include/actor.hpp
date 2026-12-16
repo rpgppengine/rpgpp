@@ -88,8 +88,8 @@ private:
 	bool tempAnimIsPlayed = false;
 	/** Whether this Actor has an Interactable. */
 	bool ownsInteractable = false;
-	/** A smart pointer, owning an Interactable. */
-	std::unique_ptr<Interactable> interactable = nullptr;
+	/** The Actor's Interactable. */
+	Interactable interactable;
 
 	friend class cereal::access;
 
