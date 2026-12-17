@@ -1,6 +1,8 @@
 #include "utils/resourcePacker.hpp"
 
+#include <fstream>
 #include <sstream>
+#include <string>
 
 #include "bins.hpp"
 #include "cereal/archives/portable_binary.hpp"
@@ -131,7 +133,7 @@ void ResourcePacker::packResource(std::ofstream &out, const std::filesystem::pat
 
 void ResourcePacker::packEngineResource(std::ofstream &out, const std::filesystem::path &filePath) {
 	std::string id = std::filesystem::relative(filePath, basePath);
-	printf("%s \n", id.c_str());
+	printf("Packing %s \n", id.c_str());
 
 	std::string ext = GetFileExtension(filePath.c_str());
 	auto &typesManager = Editor::getInstance().getResources().getTypes();
@@ -140,7 +142,18 @@ void ResourcePacker::packEngineResource(std::ofstream &out, const std::filesyste
 
 	RPGPP_RESOURCE rType = typesManager.getEnum(title);
 	auto &factory = typesManager.getFactory(title);
-	auto bytes = factory.saveBin(filePath);
+
+	std::string bytes = "";
+	if (factory.textFileMode) {
+		std::ifstream fileStream(filePath);
+		fileStream >> bytes;
+	} else {
+		bytes = factory.saveBin(filePath);
+	}
+
+	if (bytes.empty()) {
+		return;
+	}
 
 	// data
 	rresResourceChunkData chunkData;
@@ -181,6 +194,8 @@ void ResourcePacker::packEngineResource(std::ofstream &out, const std::filesyste
 	out.write(reinterpret_cast<const char *>(buffer), chunkInfo.packedSize);
 
 	UnloadDataBuffer(buffer);
+
+	printf("Packed %s \n", id.c_str());
 }
 
 void ResourcePacker::packImage(std::ofstream &out, const std::filesystem::path &filePath) {

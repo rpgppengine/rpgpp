@@ -44,7 +44,7 @@ void InterfaceView::afterLoad() {
 	if (!scriptSource.empty() && Game::isUsingBin()) {
 		scriptFlag = true;
 
-		std::string luaCode = Game::getResources().getUnpacker().loadText(scriptSource);
+		std::string luaCode = Game::getResources().getUnpacker().loadScript(scriptSource);
 
 		auto env = sol::environment(Game::getScripts().getState(), Game::getScripts().getState().globals());
 		lua_basic_types_set(env);

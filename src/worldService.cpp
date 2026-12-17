@@ -4,6 +4,7 @@
 #include <string_view>
 
 #include "game.hpp"
+#include "raylib.h"
 #include "room.hpp"
 #include "tinyfiledialogs.h"
 
@@ -58,7 +59,8 @@ void WorldService::doFadeTransition() {
 		bool res = false;
 		auto room = Game::getResources().getUnpacker().loadT<Room>(deferredRoomId, res);
 		if (!res) {
-			tinyfd_messageBox("Error!", "Could not load the requested Room!", "ok", "error", 1);
+			tinyfd_messageBox("Error!", TextFormat("Could not load the requested Room! (%s)", deferredRoomId.c_str()),
+							  "ok", "error", 1);
 			Game::closeGame();
 		}
 		this->room = std::make_unique<Room>(std::move(room));

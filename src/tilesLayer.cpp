@@ -6,6 +6,7 @@
 #include "basicTypes.hpp"
 #include "drawHelper.hpp"
 #include "raylib.h"
+#include "roomtypes.hpp"
 #include "tile.hpp"
 
 TilesLayer::TilesLayer() {}
@@ -22,15 +23,20 @@ void TilesLayer::draw(float alpha) {
 	int worldTileSize = tileSet.getTileSize().x * RPGPP_DRAW_MULTIPLIER;
 
 	for (auto &[pos, tile] : map) {
-		drawTile(pos);
+		if (exists(pos)) {
+			drawTile(pos);
+		}
 	}
 }
 
 void TilesLayer::drawTile(IVector key) {
+	Tile tile = map[key];
+	IVector atlasPos = tile.getAtlasTile().getAtlasCoords();
+
 	float sourceTileSize = tileSet.getTileSize().x;
 	float worldTileSize = sourceTileSize * RPGPP_DRAW_MULTIPLIER;
 
-	Vector2 sourcePosition = {key.x * sourceTileSize, key.y * sourceTileSize};
+	Vector2 sourcePosition = {atlasPos.x * sourceTileSize, atlasPos.y * sourceTileSize};
 	Rectangle sourceTileRec = {sourcePosition.x, sourcePosition.y, sourceTileSize, sourceTileSize};
 
 	Vector2 position = {static_cast<float>(key.x * worldTileSize), static_cast<float>(key.y * worldTileSize)};
@@ -57,3 +63,9 @@ void TilesLayer::placeTile(IVector tilePos, IVector atlasTilePos) {
 }
 
 void TilesLayer::setTileSet(const TileSet &tileSet) { this->tileSet = tileSet; }
+
+void TilesLayer::loadBin(std::vector<TileBin> &vec) {
+	for (auto& tileBin : vec) {
+		placeTile(tileBin.worldPos, tileBin.atlasPos);
+	}
+}

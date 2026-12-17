@@ -62,18 +62,23 @@ void Room::afterLoad() {
 	auto ts = Game::getResources().getUnpacker().loadT<TileSet>(binData.tileSet, tileSetValid);
 	ts.afterLoad();
 
+	/*
 	tileMap->setTileSet(ts);
 	tileMap->setTiles(binData.tiles);
 
 	collisions->init(binData.collisions);
 	props->init(binData.props);
 	interactables->init(binData.interactables);
+	*/
+
+	roomLayers[ROOM_TILES]->as<TilesLayer>().setTileSet(ts);
+
+	roomLayers[ROOM_TILES]->as<TilesLayer>().loadBin(binData.tiles);
 
 	for (auto &layer : roomLayers) {
 		layer->afterLoad();
 	}
 
-	roomLayers[ROOM_TILES]->as<TilesLayer>().setTileSet(ts);
 	player->setFromBin(Game::getResources().getUnpacker().getMinData().gameSet.playerActorPath);
 }
 

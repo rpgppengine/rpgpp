@@ -4,6 +4,7 @@
 #include <raylib.h>
 
 #include "atlasTile.hpp"
+#include "cereal/cereal.hpp"
 
 /**
  * A tile that may be placed in the world.
@@ -49,6 +50,11 @@ public:
 	 * @returns The world coordinates.
 	 */
 	Vector2 getWorldCoords() const;
+
+	template <typename Archive>
+	void serialize(Archive &a) {
+		a(cereal::make_nvp("atlasTile", atlasTile.getAtlasCoords()));
+	}
 };
 
 #endif

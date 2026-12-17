@@ -93,16 +93,37 @@ public:
 				data.saveBin = [](std::filesystem::path fpath) {
 					std::shared_ptr<Resource> resource = std::make_shared<T>();
 					resource->beforeSave();
-
-					std::ifstream stream(fpath);
 					T &res = resource->as<T>();
-					cereal::JSONInputArchive ar(stream);
-					ar(res);
 
+					bool valid = false;
 					std::stringstream str;
-					cereal::PortableBinaryOutputArchive binAr(str);
-					binAr(res);
-					std::string final = str.str();
+					std::string final = "";
+
+					try {
+						std::ifstream stream(fpath);
+						cereal::JSONInputArchive ar(stream);
+						ar(res);
+						valid = true;
+					} catch (cereal::Exception ex) {
+						valid = false;
+						final = "";
+						TraceLog(TraceLogLevel::LOG_WARNING,
+								 TextFormat("JSON Exception for %s: %s", fpath.string().c_str(), ex.what()));
+						return final;
+					}
+
+					try {
+						cereal::PortableBinaryOutputArchive binAr(str);
+						binAr(res);
+						final = str.str();
+						valid = true;
+					} catch (cereal::Exception ex) {
+						valid = false;
+						final = "";
+						TraceLog(TraceLogLevel::LOG_WARNING,
+								 TextFormat("JSON Exception for %s: %s", fpath.string().c_str(), ex.what()));
+					}
+
 					return final;
 				};
 			} else {

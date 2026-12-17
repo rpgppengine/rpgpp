@@ -26,6 +26,7 @@ public:
 	std::vector<std::pair<uint32_t, rresResourceChunk>> getChunkTypeId(int typeId);
 	Image loadImage(const std::string &title);
 	std::string loadText(const std::string &title);
+	std::string loadScript(const std::string &title);
 	Wave loadWave(const std::string &title);
 	Music loadMusic(const std::string &title);
 	Font loadFont(const std::string &title);

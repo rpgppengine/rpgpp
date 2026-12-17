@@ -4,13 +4,14 @@
 #include <vector>
 
 #include "basicTypes.hpp"
+#include "cereal/cereal.hpp"
 struct TileBin {
 	IVector worldPos;
 	IVector atlasPos;
 
 	template <typename Archive>
 	void serialize(Archive &a) {
-		a(atlasPos);
+		a(CEREAL_NVP(worldPos), CEREAL_NVP(atlasPos));
 	}
 };
 
@@ -52,7 +53,7 @@ struct InteractableInRoomBin {
 
 struct RoomData {
 	std::string tileSet = "";
-	std::vector<std::vector<TileBin>> tiles;
+	std::vector<TileBin> tiles;
 	std::vector<ActorInRoomBin> actors;
 	std::vector<InteractableInRoomBin> interactables;
 	std::vector<PropInRoomBin> props;

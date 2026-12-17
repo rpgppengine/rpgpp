@@ -20,7 +20,7 @@ void GridDraw::draw() {
 
 IVector GridDraw::getTileAtPosition(Vector2 position) {
 	IVector result = {-1, -1};
-	if (position.x < (tileWidth * rows) && position.y < (tileHeight * columns)) {
+	if (position.x < (tileWidth * columns) && position.y < (tileHeight * rows)) {
 		result.x = std::floor(position.x / (tileWidth));
 		result.y = std::floor(position.y / (tileHeight));
 	}

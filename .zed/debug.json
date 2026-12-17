@@ -13,10 +13,10 @@
 	},
 	{
 		"label": "Debug RPG++ Game (Linux)",
-		"program": "${ZED_WORKTREE_ROOT}/build/linux/x86_64/debug/neww/neww",
+		"program": "${ZED_WORKTREE_ROOT}/build/linux/x86_64/debug/game",
 		"request": "launch",
 		"adapter": "CodeLLDB",
-		"cwd": "${ZED_WORKTREE_ROOT}/build/linux/x86_64/debug/neww",
+		"cwd": "${ZED_WORKTREE_ROOT}/build/linux/x86_64/debug/",
 	},
 	{
 		"label": "Debug RPG++ Editor (Windows)",

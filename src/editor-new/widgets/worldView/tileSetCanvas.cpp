@@ -27,8 +27,8 @@ void TileSetCanvas::init(TileSet &tileSet) {
 
 	grid.tileWidth = tileSet.getTileWidth();
 	grid.tileHeight = tileSet.getTileHeight();
-	grid.rows = (texture.width / grid.tileWidth);
-	grid.columns = (texture.height / grid.tileHeight);
+	grid.rows = (texture.height / grid.tileHeight);
+	grid.columns = (texture.width / grid.tileWidth);
 
 	this->texture = texture;
 }

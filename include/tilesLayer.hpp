@@ -1,9 +1,12 @@
 #ifndef _RPGPP_TILESLAYER_H
 #define _RPGPP_TILESLAYER_H
 
+#include <vector>
+
 #include "basicTypes.hpp"
 #include "raylib.h"
 #include "roomLayer.hpp"
+#include "roomtypes.hpp"
 #include "tile.hpp"
 #include "tileset.hpp"
 
@@ -22,6 +25,8 @@ public:
 
 	void placeTile(IVector tilePos, IVector atlasTilePos);
 	void setTileSet(const TileSet &tileSet);
+
+	void loadBin(std::vector<TileBin> &vec);
 };
 
 #endif

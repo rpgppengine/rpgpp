@@ -218,6 +218,14 @@ std::string ResourceUnpacker::loadText(const std::string &title) {
 	return text;
 }
 
+std::string ResourceUnpacker::loadScript(const std::string &title) {
+	auto chunk = getChunk(calcId(title));
+
+	std::stringstream stream;
+	stream.write(static_cast<char *>(chunk.data.raw), chunk.info.packedSize);
+	return stream.str();
+}
+
 Wave ResourceUnpacker::loadWave(const std::string &title) {
 	auto chunk = getChunk(calcId(title));
 	Wave wave = LoadWaveFromResource(chunk);
