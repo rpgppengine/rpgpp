@@ -132,6 +132,18 @@ struct ScriptRef {
 	}
 };
 
+struct MusicRef {
+	std::string path = "";
+
+	MusicRef() {}
+	MusicRef(const std::string &path) { this->path = path; }
+
+	template <class Archive>
+	void serialize(Archive &a) {
+		a(CEREAL_NVP(path));
+	}
+};
+
 const std::string CALLBACK_TRIGGER = "callback_trigger";
 const std::string CALLBACK_FOCUSED = "callback_focused";
 const std::string CALLBACK_UNFOCUSED = "callback_unfocused";
@@ -217,7 +229,7 @@ typedef std::vector<std::string> StringVector;
 
 typedef std::variant<int, bool, std::string, Rectangle, Color, FontRef, ImageRef, VerticalAlignment,
 					 HorizontalAlignment, UIElementRef, NPatchInfo, InputC, StringVector, Vector2, TileSetRef,
-					 ScriptRef, InteractableRef>
+					 ScriptRef, InteractableRef, MusicRef>
 	ElementProperty;
 
 struct Event {

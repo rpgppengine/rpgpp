@@ -11,6 +11,7 @@
 #include "widgets/values/imageRefValue.hpp"
 #include "widgets/values/intValue.hpp"
 #include "widgets/values/interactableRefValue.hpp"
+#include "widgets/values/musicRefValue.hpp"
 #include "widgets/values/rectangleValue.hpp"
 #include "widgets/values/scriptRefValue.hpp"
 #include "widgets/values/stringValue.hpp"
@@ -34,4 +35,5 @@ VariantPropertyFactory::VariantPropertyFactory() {
 	addEntry<Rectangle, RectangleValue>();
 	addEntry<ScriptRef, ScriptRefValue>();
 	addEntry<InteractableRef, InteractableRefValue>();
+	addEntry<MusicRef, MusicRefValue>();
 }

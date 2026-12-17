@@ -12,6 +12,8 @@
 #include "actor.hpp"
 #include "actorContainer.hpp"
 #include "actorsLayer.hpp"
+#include "basicTypes.hpp"
+#include "bins.hpp"
 #include "collisionsContainer.hpp"
 #include "collisionsLayer.hpp"
 #include "game.hpp"
@@ -22,6 +24,7 @@
 #include "propsContainer.hpp"
 #include "propsLayer.hpp"
 #include "resource.hpp"
+#include "roomLayer.hpp"
 #include "tilemap.hpp"
 #include "tilesLayer.hpp"
 #include "tileset.hpp"
@@ -72,7 +75,6 @@ void Room::afterLoad() {
 	*/
 
 	roomLayers[ROOM_TILES]->as<TilesLayer>().setTileSet(ts);
-
 	roomLayers[ROOM_TILES]->as<TilesLayer>().loadBin(binData.tiles);
 
 	for (auto &layer : roomLayers) {
@@ -80,6 +82,14 @@ void Room::afterLoad() {
 	}
 
 	player->setFromBin(Game::getResources().getUnpacker().getMinData().gameSet.playerActorPath);
+
+	// play music
+	if (!musicSource.empty()) {
+		Game::getSounds().loadMusic(musicSource);
+		Game::getSounds().playMusic();
+	} else {
+		Game::getSounds().unload();
+	}
 }
 
 void Room::loadFile() {
@@ -97,10 +107,14 @@ void Room::loadFile() {
 	*/
 
 	roomLayers[ROOM_TILES]->as<TilesLayer>().setTileSet(ts);
+	roomLayers[ROOM_TILES]->as<TilesLayer>().loadBin(binData.tiles);
+
 	for (auto &layer : roomLayers) {
 		layer->loadFile();
 	}
 }
+
+void Room::beforeSave() {}
 
 Room::Room(const std::string &fileName, int tileSize, bool createPlayer) : Resource(RPGPP_RESOURCE_ROOM) {
 	/*
@@ -405,9 +419,23 @@ std::string Room::getMusicSource() const { return musicSource; }
 
 void Room::setMusicSource(const std::string_view &newMusicSource) { this->musicSource = newMusicSource; }
 
+MusicRef Room::getMusicSourceRef() const { return musicSource; }
+
+void Room::setMusicSourceRef(const MusicRef &newMusicSource) { musicSource = newMusicSource.path; }
+
 Vector2 Room::getStartTile() const { return startTile; }
 
 void Room::setStartTile(Vector2 newStartTile) { this->startTile = newStartTile; }
+
+int Room::getWorldWidth() { return worldWidth; }
+
+void Room::setWorldWidth(int newVal) { worldWidth = newVal; }
+
+int Room::getWorldHeight() { return worldHeight; }
+
+void Room::setWorldHeight(int newVal) { worldHeight = newVal; }
+
+int Room::getWorldTileSize() { return getLayer(ROOM_TILES).as<TilesLayer>().getWorldTileSize(); }
 
 CollisionsContainer &Room::getCollisions() const { return *this->collisions; }
 
@@ -416,3 +444,7 @@ InteractablesContainer &Room::getInteractables() const { return *this->interacta
 PropsContainer &Room::getProps() const { return *this->props; }
 
 ActorContainer &Room::getActors() { return *this->actors; }
+
+std::array<std::unique_ptr<RoomLayer>, 4> &Room::getRoomLayers() { return roomLayers; }
+
+RoomLayer &Room::getLayer(RoomLayerId id) { return *roomLayers[id]; }

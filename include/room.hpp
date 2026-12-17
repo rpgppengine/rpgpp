@@ -2,6 +2,7 @@
 #define _RPGPP_ROOM_H
 
 #include "baseContainer.hpp"
+#include "basicTypes.hpp"
 #include "propsContainer.hpp"
 #include "resource.hpp"
 #include "roomLayer.hpp"
@@ -45,6 +46,9 @@ private:
 	Vector2 startTile{};
 	/** Source of the background music for this room. */
 	std::string musicSource;
+
+	int worldWidth = 5;
+	int worldHeight = 5;
 
 	/** Container of the interactable tiles */
 	std::unique_ptr<InteractablesContainer> interactables;
@@ -110,10 +114,22 @@ public:
 	std::string getMusicSource() const;
 	/** Set music source. */
 	void setMusicSource(const std::string_view &newMusicSource);
+
+	MusicRef getMusicSourceRef() const;
+	void setMusicSourceRef(const MusicRef &newMusicSource);
+
 	/** Get the start tile position. */
 	Vector2 getStartTile() const;
 	/** Set the start tile position. */
 	void setStartTile(Vector2 newStartTile);
+
+	int getWorldWidth();
+	void setWorldWidth(int newVal);
+
+	int getWorldHeight();
+	void setWorldHeight(int newVal);
+
+	int getWorldTileSize();
 
 	/** Get a reference to the CollisionsContainer of this Room. */
 	CollisionsContainer &getCollisions() const;
@@ -124,15 +140,20 @@ public:
 	/** Get a refernece to the collection of Actors. */
 	ActorContainer &getActors();
 
+	std::array<std::unique_ptr<RoomLayer>, 4> &getRoomLayers();
+	RoomLayer &getLayer(RoomLayerId id);
+
 	template <typename Archive>
 	void serialize(Archive &a) {
 		a(cereal::make_nvp("tileSet", binData.tileSet), CEREAL_NVP(startTile), CEREAL_NVP(musicSource),
-		  cereal::make_nvp("collisions", binData.collisions), cereal::make_nvp("interactables", binData.interactables),
-		  cereal::make_nvp("props", binData.props), cereal::make_nvp("tileMap", binData.tiles));
+		  CEREAL_NVP(worldWidth), CEREAL_NVP(worldHeight), cereal::make_nvp("collisions", binData.collisions),
+		  cereal::make_nvp("interactables", binData.interactables), cereal::make_nvp("props", binData.props),
+		  cereal::make_nvp("tileMap", binData.tiles));
 	}
 
 	void afterLoad() override;
 	void loadFile() override;
+	void beforeSave() override;
 };
 
 #include <cereal/types/polymorphic.hpp>

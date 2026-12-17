@@ -15,7 +15,7 @@ void TilesLayer::unload() { tileSet.unload(); }
 
 void TilesLayer::draw(float alpha) {
 	this->alpha = alpha;
-	if (!IsTextureValid(tileSet.getTexture())) return;
+	if (!isTileSetValid()) return;
 
 	Vector2 tileSizeVec = tileSet.getTileSize();
 	if (tileSizeVec.x != tileSizeVec.y) return;	 // must be square
@@ -33,8 +33,8 @@ void TilesLayer::drawTile(IVector key) {
 	Tile tile = map[key];
 	IVector atlasPos = tile.getAtlasTile().getAtlasCoords();
 
-	float sourceTileSize = tileSet.getTileSize().x;
-	float worldTileSize = sourceTileSize * RPGPP_DRAW_MULTIPLIER;
+	float sourceTileSize = tileSet.getTileWidth();
+	float worldTileSize = getWorldTileSize();
 
 	Vector2 sourcePosition = {atlasPos.x * sourceTileSize, atlasPos.y * sourceTileSize};
 	Rectangle sourceTileRec = {sourcePosition.x, sourcePosition.y, sourceTileSize, sourceTileSize};
@@ -62,10 +62,14 @@ void TilesLayer::placeTile(IVector tilePos, IVector atlasTilePos) {
 	setAt(tilePos, tile);
 }
 
+bool TilesLayer::isTileSetValid() { return IsTextureValid(tileSet.getTexture()); }
+
 void TilesLayer::setTileSet(const TileSet &tileSet) { this->tileSet = tileSet; }
 
+int TilesLayer::getWorldTileSize() { return tileSet.getTileWidth() * RPGPP_DRAW_MULTIPLIER; }
+
 void TilesLayer::loadBin(std::vector<TileBin> &vec) {
-	for (auto& tileBin : vec) {
+	for (auto &tileBin : vec) {
 		placeTile(tileBin.worldPos, tileBin.atlasPos);
 	}
 }

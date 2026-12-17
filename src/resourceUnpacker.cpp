@@ -236,6 +236,7 @@ Music ResourceUnpacker::loadMusic(const std::string &title) {
 	auto chunk = getChunk(calcId(title));
 
 	MusicBin bin;
+
 	std::stringstream stream;
 	stream.write(static_cast<char *>(chunk.data.raw), chunk.info.packedSize);
 	{

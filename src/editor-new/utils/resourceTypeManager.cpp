@@ -21,6 +21,7 @@
 #include "widgets/filePanels/emptyPanel.hpp"
 #include "widgets/filePanels/interactablePanel.hpp"
 #include "widgets/filePanels/propPanel.hpp"
+#include "widgets/filePanels/roomPanel.hpp"
 #include "widgets/filePanels/scriptPanel.hpp"
 #include "widgets/filePanels/tileSetPanel.hpp"
 
@@ -48,7 +49,7 @@ void ResourceTypeManager::addDefaults() {
 
 	// factories
 	addT<TileSet, TileSetPanel>("TileSet", RPGPP_RESOURCE_TILESET);
-	addT<Room, EmptyPanel>("Room", RPGPP_RESOURCE_ROOM);
+	addT<Room, RoomPanel>("Room", RPGPP_RESOURCE_ROOM);
 	addT<Actor, ActorPanel>("Actor", RPGPP_RESOURCE_ACTOR);
 	addT<Interactable, InteractablePanel>("Interactable", RPGPP_RESOURCE_INTERACTABLE);
 	addT<Prop, PropPanel>("Prop", RPGPP_RESOURCE_PROP);

@@ -112,6 +112,9 @@ void ResourcePacker::packResource(std::ofstream &out, const std::filesystem::pat
 	bool result = typesManager.getTypeTitleByExtension(ext, &title);
 
 	if (result) {
+		std::string id = std::filesystem::relative(filePath, basePath);
+		printf("Packing %s \n", id.c_str());
+
 		if (title == "Image") {
 			packImage(out, filePath);
 		}
@@ -128,12 +131,13 @@ void ResourcePacker::packResource(std::ofstream &out, const std::filesystem::pat
 		if (typesManager.hasFactory(title)) {
 			packEngineResource(out, filePath);
 		}
+
+		printf("Packed %s \n", id.c_str());
 	}
 }
 
 void ResourcePacker::packEngineResource(std::ofstream &out, const std::filesystem::path &filePath) {
 	std::string id = std::filesystem::relative(filePath, basePath);
-	printf("Packing %s \n", id.c_str());
 
 	std::string ext = GetFileExtension(filePath.c_str());
 	auto &typesManager = Editor::getInstance().getResources().getTypes();
@@ -194,8 +198,6 @@ void ResourcePacker::packEngineResource(std::ofstream &out, const std::filesyste
 	out.write(reinterpret_cast<const char *>(buffer), chunkInfo.packedSize);
 
 	UnloadDataBuffer(buffer);
-
-	printf("Packed %s \n", id.c_str());
 }
 
 void ResourcePacker::packImage(std::ofstream &out, const std::filesystem::path &filePath) {
@@ -294,11 +296,14 @@ void ResourcePacker::packText(std::ofstream &out, const std::filesystem::path &f
 void ResourcePacker::packAudio(std::ofstream &out, const std::filesystem::path &filePath) {
 	std::string ext = GetFileExtension(filePath.c_str());
 
+	/*
 	if (ext == ".wav") {
 		packWave(out, filePath);
 	} else {
 		packMusic(out, filePath);
 	}
+	*/
+	packMusic(out, filePath);
 }
 
 void ResourcePacker::packWave(std::ofstream &out, const std::filesystem::path &filePath) {
@@ -412,7 +417,6 @@ void ResourcePacker::packMusic(std::ofstream &out, const std::filesystem::path &
 
 void ResourcePacker::packFont(std::ofstream &out, const std::filesystem::path &filePath) {
 	std::string id = std::filesystem::relative(filePath, basePath);
-	printf("%s \n", id.c_str());
 
 	FontBin bin;
 	auto fileData = LoadFileData(filePath.c_str(), &bin.dataSize);
