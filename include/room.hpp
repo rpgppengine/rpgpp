@@ -110,6 +110,9 @@ public:
 	TileMap *getTileMap() const;
 	void setTileMap(TileMap *newTileMap);
 
+	TileSetRef getTileSet();
+	void setTileSet(const TileSetRef &tileSet);
+
 	/** Get filename of the source music. */
 	std::string getMusicSource() const;
 	/** Set music source. */

@@ -62,7 +62,7 @@ void VerticalContainer::add(std::shared_ptr<Widget> widget, int layerId) {
 
 	widget->layout.x = {0, 0};
 	widget->layout.y = {0, res};
-	widget->layout.height = {0, widgetHeight};
+	widget->layout.height.offset = widgetHeight;
 	widget->layout.width = {1.0f, 0};
 
 	this->scissorRect.height = ((rend.padding * 2) + res + widgetHeight);

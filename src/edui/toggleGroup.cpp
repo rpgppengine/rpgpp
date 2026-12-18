@@ -4,6 +4,8 @@
 
 #include "edui/horizontalContainer.hpp"
 #include "edui/toggleButton.hpp"
+#include "raylib.h"
+#include "verticalContainer.hpp"
 
 using namespace edui;
 
@@ -16,8 +18,12 @@ void ToggleGroup::applyTheme(const mINI::INIStructure &struc) {
 	}
 }
 
-void ToggleGroup::addItem(const std::string &text, int iconId) {
+void ToggleGroup::addItem(const std::string &text, int iconId, const std::string &tooltip) {
 	auto newItem = std::make_shared<ToggleButton>();
+	newItem->translationId = TextFormat("%s.%s", translationId.c_str(), text.c_str());
+	if (!tooltip.empty()) {
+		newItem->setTooltipText(tooltip, TextFormat("%s.%s", translationId.c_str(), tooltip.c_str()));
+	}
 	newItem->iconId = iconId;
 	newItem->setText(text);
 	newItem->resizeToFit();
@@ -39,4 +45,15 @@ void ToggleGroup::toggleItem(int index) {
 
 	widgets[index]->as<ToggleButton>().setActive();
 	activeItem = widgets[index];
+}
+
+void ToggleGroup::setWidthFit() {
+	int totalWidth = 0;
+	for (auto &widget : widgets) {
+		totalWidth += widget->layout.width.offset;
+	}
+	totalWidth += ((widgets.size() - 1) * render->as<VerticalContainerRender>().space);
+	totalWidth += render->padding * 2;
+
+	layout.width.offset = totalWidth;
 }

@@ -415,6 +415,10 @@ TileMap *Room::getTileMap() const { return this->tileMap.get(); }
 
 void Room::setTileMap(TileMap *newTileMap) { tileMap.reset(newTileMap); }
 
+TileSetRef Room::getTileSet() { return binData.tileSet; }
+
+void Room::setTileSet(const TileSetRef &tileSet) { binData.tileSet = tileSet.path; }
+
 std::string Room::getMusicSource() const { return musicSource; }
 
 void Room::setMusicSource(const std::string_view &newMusicSource) { this->musicSource = newMusicSource; }

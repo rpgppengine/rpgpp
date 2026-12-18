@@ -2,10 +2,7 @@
 
 using namespace editor;
 
-RoomCanvas::RoomCanvas() {
-	camera.zoom = 7.5f;
-	cameraMaxZoom = 7.5f;
-}
+RoomCanvas::RoomCanvas() {}
 
 void RoomCanvas::update() {
 	edui::Canvas::update();

@@ -1,11 +1,13 @@
 #include "edui/iconTextButton.hpp"
 
 #include <memory>
+#include <string>
 
 #include "edui/gui.hpp"
 #include "edui/label.hpp"
 #include "edui/raygui_subset.hpp"
 #include "edui/widget.hpp"
+#include "helper.hpp"
 #include "raylib.h"
 
 using namespace edui;
@@ -17,6 +19,13 @@ IconTextButton::IconTextButton() {
 	rend.vertAlign = VerticalAlignment::TEXT_CENTER;
 }
 
+void IconTextButton::translate() {
+	Label::translate();
+	if (hasTooltip) {
+		setTooltip();
+	}
+}
+
 void IconTextButton::calcRect(Rectangle &base) { Label::calcRect(base); }
 
 Rectangle IconTextButton::getContentRect() {
@@ -25,6 +34,23 @@ Rectangle IconTextButton::getContentRect() {
 	} else {
 		return {rect.x + rect.height, rect.y, rect.width - EDUI_SECONDARY_HEIGHT, EDUI_SECONDARY_HEIGHT};
 	}
+}
+
+void IconTextButton::mouseEntered() {
+	if (hasTooltip) {
+		tooltip = std::make_shared<Tooltip>();
+		tooltip->setText(tooltipText);
+		tooltip->setPosition({0, static_cast<int>(GetMousePosition().x)}, {0, static_cast<int>(GetMousePosition().y)});
+		Gui::instance->add(tooltip, layerId + 1);
+	}
+	Label::mouseEntered();
+}
+
+void IconTextButton::mouseLeft() {
+	if (tooltip != nullptr) {
+		tooltip->markDelete();
+	}
+	Label::mouseLeft();
 }
 
 void IconTextButton::draw() {
@@ -67,3 +93,16 @@ void IconTextButton::resizeToFit() {
 }
 
 Widget::Ptr IconTextButton::clone() { return std::make_shared<IconTextButton>(*this); }
+
+void IconTextButton::setTooltip() {
+	this->hasTooltip = true;
+	this->tooltipText = getTranslation(tooltipTranslationId.c_str(), tooltipText);
+}
+
+void IconTextButton::setTooltipText(const std::string &text, const std::string &translation) {
+	this->hasTooltip = true;
+	this->tooltipText = text;
+	this->tooltipTranslationId = translation;
+
+	this->tooltipText = getTranslation(tooltipTranslationId.c_str(), tooltipText);
+}

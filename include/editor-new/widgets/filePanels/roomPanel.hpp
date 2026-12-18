@@ -1,13 +1,18 @@
 #ifndef _EDITOR_WIDGETS_FILEPANELS_ROOMPANEL_H
 #define _EDITOR_WIDGETS_FILEPANELS_ROOMPANEL_H
 
+#include <array>
 #include <memory>
+#include <string>
 
+#include "edui/gui.hpp"
+#include "services/interface.hpp"
 #include "widgets/filePanels/propertyFilePanel.hpp"
+#include "widgets/layerPanels/tilesLayerPanel.hpp"
 #include "widgets/worldView/roomCanvas.hpp"
 
 namespace editor {
-enum RoomProperty { ROOM_WIDTH = 1, ROOM_HEIGHT, ROOM_MUSICSOURCE };
+enum RoomProperty { ROOM_TILESET = 1, ROOM_WIDTH, ROOM_HEIGHT, ROOM_MUSICSOURCE };
 
 class RoomPanel : public PropertyFilePanel {
 public:
@@ -18,8 +23,12 @@ public:
 
 private:
 	const int PROPERTIES_WIDTH = 350;
+	const int TOOLBAR_HEIGHT = edui::EDUI_SECONDARY_HEIGHT + (2 * INTERFACE_SPACING);
 
 	std::shared_ptr<RoomCanvas> canvas;
+	std::shared_ptr<TilesLayerPanel> layerPanel;
+
+	std::array<std::string, 4> getLayerNames();
 };
 }  // namespace editor
 

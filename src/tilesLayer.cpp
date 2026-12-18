@@ -8,6 +8,7 @@
 #include "raylib.h"
 #include "roomtypes.hpp"
 #include "tile.hpp"
+#include "tileset.hpp"
 
 TilesLayer::TilesLayer() {}
 
@@ -65,6 +66,8 @@ void TilesLayer::placeTile(IVector tilePos, IVector atlasTilePos) {
 bool TilesLayer::isTileSetValid() { return IsTextureValid(tileSet.getTexture()); }
 
 void TilesLayer::setTileSet(const TileSet &tileSet) { this->tileSet = tileSet; }
+
+TileSet &TilesLayer::getTileSet() { return tileSet; }
 
 int TilesLayer::getWorldTileSize() { return tileSet.getTileWidth() * RPGPP_DRAW_MULTIPLIER; }
 

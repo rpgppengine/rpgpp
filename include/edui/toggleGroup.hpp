@@ -15,9 +15,10 @@ struct ToggleGroup : public HorizontalContainer {
 	ToggleGroup();
 	void applyTheme(const mINI::INIStructure &struc) override;
 
-	void addItem(const std::string &text, int iconId);
+	void addItem(const std::string &text, int iconId, const std::string &tooltip = "");
 
 	void toggleItem(int index);
+	void setWidthFit();
 
 private:
 	std::weak_ptr<edui::Widget> activeItem;

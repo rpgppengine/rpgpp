@@ -26,6 +26,7 @@ public:
 	void placeTile(IVector tilePos, IVector atlasTilePos);
 	bool isTileSetValid();
 	void setTileSet(const TileSet &tileSet);
+	TileSet &getTileSet();
 	int getWorldTileSize();
 
 	void loadBin(std::vector<TileBin> &vec);
