@@ -1,6 +1,7 @@
 #include "widgets/roomToolbar.hpp"
 
 #include <array>
+#include <cstddef>
 #include <memory>
 
 #include "edui/toggleGroup.hpp"
@@ -13,6 +14,7 @@ using namespace editor;
 RoomToolbar::RoomToolbar() {
 	render->padding = INTERFACE_SPACING;
 	render->as<edui::VerticalContainerRender>().space = INTERFACE_SPACING;
+	currentTool = TOOL_HAND;
 
 	auto arr = makeEntries();
 
@@ -29,6 +31,11 @@ RoomToolbar::RoomToolbar() {
 	toolsGroup->toggleItem(0);
 	toolsGroup->setWidthFit();
 	add(toolsGroup);
+
+	toolsGroup->onToggled.connect([this](size_t index) {
+		onToolChanged.invoke(static_cast<RoomTool>(index));
+		currentTool = static_cast<RoomTool>(index);
+	});
 }
 
 std::array<RoomToolEntry, ROOMTOOL_COUNT> RoomToolbar::makeEntries() {
@@ -37,6 +44,9 @@ std::array<RoomToolEntry, ROOMTOOL_COUNT> RoomToolbar::makeEntries() {
 	arr[TOOL_HAND] = {ICON_CURSOR_HAND, "Hand"};
 	arr[TOOL_PLACE] = {ICON_PENCIL_BIG, "Place"};
 	arr[TOOL_ERASE] = {ICON_RUBBER, "Erase"};
+	arr[TOOL_EDIT] = {ICON_BURGER_MENU, "Edit"};
 
 	return arr;
 }
+
+RoomTool RoomToolbar::getCurrentTool() { return currentTool; }

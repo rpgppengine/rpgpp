@@ -25,6 +25,7 @@
 #include "propsLayer.hpp"
 #include "resource.hpp"
 #include "roomLayer.hpp"
+#include "roomtypes.hpp"
 #include "tilemap.hpp"
 #include "tilesLayer.hpp"
 #include "tileset.hpp"
@@ -75,7 +76,10 @@ void Room::afterLoad() {
 	*/
 
 	roomLayers[ROOM_TILES]->as<TilesLayer>().setTileSet(ts);
-	roomLayers[ROOM_TILES]->as<TilesLayer>().loadBin(binData.tiles);
+
+	if (loadTiles) {
+		roomLayers[ROOM_TILES]->as<TilesLayer>().loadBin(binData.tiles);
+	}
 
 	for (auto &layer : roomLayers) {
 		layer->afterLoad();
@@ -107,14 +111,21 @@ void Room::loadFile() {
 	*/
 
 	roomLayers[ROOM_TILES]->as<TilesLayer>().setTileSet(ts);
-	roomLayers[ROOM_TILES]->as<TilesLayer>().loadBin(binData.tiles);
+	if (loadTiles) {
+		roomLayers[ROOM_TILES]->as<TilesLayer>().loadBin(binData.tiles);
+	}
 
 	for (auto &layer : roomLayers) {
 		layer->loadFile();
 	}
 }
 
-void Room::beforeSave() {}
+void Room::beforeSave() {
+	binData.tiles = {};
+	for (auto &tile : roomLayers[ROOM_TILES]->getEntries()) {
+		binData.tiles.push_back(std::get<TileBin>(tile.obj));
+	}
+}
 
 Room::Room(const std::string &fileName, int tileSize, bool createPlayer) : Resource(RPGPP_RESOURCE_ROOM) {
 	/*

@@ -65,4 +65,6 @@ struct RoomData {
 	}
 };
 
+typedef std::variant<TileBin, bool, ActorInRoomBin, PropInRoomBin> RoomLayerObjVariant;
+
 #endif

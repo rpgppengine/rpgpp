@@ -9,6 +9,7 @@
 #include "services/interface.hpp"
 #include "widgets/filePanels/propertyFilePanel.hpp"
 #include "widgets/layerPanels/tilesLayerPanel.hpp"
+#include "widgets/roomLayerPages.hpp"
 #include "widgets/worldView/roomCanvas.hpp"
 
 namespace editor {
@@ -26,7 +27,8 @@ private:
 	const int TOOLBAR_HEIGHT = edui::EDUI_SECONDARY_HEIGHT + (2 * INTERFACE_SPACING);
 
 	std::shared_ptr<RoomCanvas> canvas;
-	std::shared_ptr<TilesLayerPanel> layerPanel;
+	std::shared_ptr<RoomToolbar> toolbar;
+	std::shared_ptr<RoomLayerPages> layer;
 
 	std::array<std::string, 4> getLayerNames();
 };

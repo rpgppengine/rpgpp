@@ -18,8 +18,13 @@ private:
 
 public:
 	TilesLayer();
+
 	void draw(float alpha = 1) override;
 	void unload() override;
+
+	void setAtVar(IVector pos, const RoomTileEntry &obj) override;
+	RoomTileEntry getAtVar(IVector pos) override;
+	std::vector<RoomTileEntry> getEntries() override;
 
 	void setWithArgument(IVector key, ElementProperty arg) override;
 

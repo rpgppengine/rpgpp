@@ -30,7 +30,10 @@ void ToggleGroup::addItem(const std::string &text, int iconId, const std::string
 	newItem->eventLock = true;
 
 	int size = widgets.size();
-	newItem->onClicked.connect([this, size] { toggleItem(size); });
+	newItem->onClicked.connect([this, size] {
+		toggleItem(size);
+		onToggled.invoke(size);
+	});
 
 	add(newItem);
 }

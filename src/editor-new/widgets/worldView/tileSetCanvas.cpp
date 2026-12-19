@@ -39,6 +39,7 @@ void TileSetCanvas::update() {
 	if (mouseIsInRect()) {
 		if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON) && selectionMode) {
 			selectedTile = grid.getTileAtPosition(getMouseWorldPos());
+			onTileSelected.invoke(selectedTile);
 		}
 	}
 }

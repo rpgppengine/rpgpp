@@ -6,6 +6,7 @@
 #include "basicTypes.hpp"
 #include "drawHelper.hpp"
 #include "raylib.h"
+#include "roomLayer.hpp"
 #include "roomtypes.hpp"
 #include "tile.hpp"
 #include "tileset.hpp"
@@ -44,6 +45,35 @@ void TilesLayer::drawTile(IVector key) {
 	Rectangle tileRec = {position.x, position.y, worldTileSize, worldTileSize};
 
 	DrawTexturePro(tileSet.getTexture(), sourceTileRec, tileRec, {0.0f, 0.0f}, 0.0f, Fade(WHITE, alpha));
+}
+
+void TilesLayer::setAtVar(IVector pos, const RoomTileEntry &obj) {
+	if (!obj.filled) {
+		removeAt(pos);
+	} else {
+		TileBin bin = std::get<TileBin>(obj.obj);
+		placeTile(pos, bin.atlasPos);
+	}
+}
+
+RoomTileEntry TilesLayer::getAtVar(IVector pos) {
+	RoomTileEntry entry;
+	entry.filled = exists(pos);
+	if (exists(pos)) {
+		entry.obj = TileBin{pos, getAt(pos)->getAtlasTile().getAtlasCoords()};
+	}
+	return entry;
+}
+
+std::vector<RoomTileEntry> TilesLayer::getEntries() {
+	std::vector<RoomTileEntry> vec{};
+	for (auto &[key, val] : map) {
+		if (exists(key)) {
+			auto var = getAtVar(key);
+			vec.push_back(var);
+		}
+	}
+	return vec;
 }
 
 void TilesLayer::setWithArgument(IVector key, ElementProperty arg) {

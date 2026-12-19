@@ -11,8 +11,15 @@ struct TilesLayerPanel : public RoomLayerPanel {
 	TilesLayerPanel();
 	void init(TileSet &tileSet);
 
+	RoomLayerObjVariant getVariant() override;
+
+protected:
+	void place() override;
+	void edit() override;
+
 private:
 	std::shared_ptr<TileSetCanvas> tileSetCanvas;
+	TileBin bin;
 };
 }  // namespace editor
 

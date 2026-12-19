@@ -2,12 +2,24 @@
 #define _RPGPP_ROOMLAYER_H
 
 #include <map>
+#include <vector>
 
 #include "basicTypes.hpp"
+#include "roomtypes.hpp"
+
+struct RoomTileEntry {
+	bool filled = false;
+	RoomLayerObjVariant obj;
+};
+
 class RoomLayer {
 public:
 	bool debugDraw = false;
 	int worldTileSize = 0;
+
+	virtual void setAtVar(IVector pos, const RoomTileEntry &obj) {}
+	virtual RoomTileEntry getAtVar(IVector pos) { return {false, {}}; }
+	virtual std::vector<RoomTileEntry> getEntries() { return {}; }
 
 	virtual void update() {}
 	virtual void unload() {}
@@ -26,6 +38,8 @@ public:
 		Rectangle rect = {position.x, position.y, static_cast<float>(worldTileSize), static_cast<float>(worldTileSize)};
 		return rect;
 	}
+
+	virtual void removeAt(IVector key) {}
 
 	template <typename T>
 	T &as() {
@@ -51,7 +65,12 @@ public:
 
 	virtual void setAt(IVector key, T &val) { map[key] = val; }
 
-	void removeAt(IVector key) { map.erase(key); }
+	void removeAt(IVector key) override {
+		auto it = map.find(key);
+		if (it != map.end()) {
+			map.erase(it);
+		}
+	}
 
 	bool exists(IVector key) { return map.count(key) > 0; }
 

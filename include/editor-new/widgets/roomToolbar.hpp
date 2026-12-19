@@ -4,10 +4,11 @@
 #include <array>
 
 #include "edui/horizontalContainer.hpp"
+#include "edui/signal.hpp"
 namespace editor {
-enum RoomTool { TOOL_HAND, TOOL_PLACE, TOOL_ERASE };
+enum RoomTool { TOOL_HAND, TOOL_PLACE, TOOL_ERASE, TOOL_EDIT };
 
-const int ROOMTOOL_COUNT = 3;
+const int ROOMTOOL_COUNT = 4;
 
 struct RoomToolEntry {
 	int iconId;
@@ -15,10 +16,14 @@ struct RoomToolEntry {
 };
 
 struct RoomToolbar : public edui::HorizontalContainer {
+	edui::SignalT<RoomTool> onToolChanged;
+
 	RoomToolbar();
+	RoomTool getCurrentTool();
 
 private:
 	std::array<RoomToolEntry, ROOMTOOL_COUNT> makeEntries();
+	RoomTool currentTool = TOOL_HAND;
 };
 }  // namespace editor
 

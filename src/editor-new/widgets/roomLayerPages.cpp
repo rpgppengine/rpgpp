@@ -1,0 +1,47 @@
+#include "widgets/roomLayerPages.hpp"
+
+#include <memory>
+
+#include "room.hpp"
+#include "widgets/layerPanels/roomLayerPanel.hpp"
+#include "widgets/layerPanels/tilesLayerPanel.hpp"
+#include "widgets/roomToolbar.hpp"
+
+using namespace editor;
+
+RoomLayerPages::RoomLayerPages() {
+	setPage<TilesLayerPanel>(ROOM_TILES);
+	setPage<RoomLayerPanel>(ROOM_COLLISIONS);
+	setPage<RoomLayerPanel>(ROOM_ACTORS);
+	setPage<RoomLayerPanel>(ROOM_PROPS);
+
+	showPage(ROOM_TILES);
+	getPage(ROOM_TILES)->showTool(TOOL_HAND);
+}
+
+void RoomLayerPages::showPage(RoomLayerId id) {
+	if (auto sharedPage = lastPage.lock()) {
+		sharedPage->visible = false;
+	}
+
+	pages[id]->visible = true;
+	lastPage = pages[id];
+}
+
+std::shared_ptr<RoomLayerPanel> RoomLayerPages::getPage(RoomLayerId id) { return pages[id]; }
+
+std::shared_ptr<RoomLayerPanel> RoomLayerPages::getCurrentPage() {
+	std::shared_ptr<RoomLayerPanel> res = nullptr;
+	if (auto sharedPage = lastPage.lock()) {
+		res = sharedPage;
+	}
+	return res;
+}
+
+RoomLayerId RoomLayerPages::getCurrentPageId() {
+	RoomLayerId res;
+	if (auto sharedPage = lastPage.lock()) {
+		res = static_cast<RoomLayerId>(sharedPage->referId - 1);
+	}
+	return res;
+}

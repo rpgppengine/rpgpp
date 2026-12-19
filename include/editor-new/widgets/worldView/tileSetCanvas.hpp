@@ -3,11 +3,14 @@
 
 #include "basicTypes.hpp"
 #include "edui/canvas.hpp"
+#include "edui/signal.hpp"
 #include "raylib.h"
 #include "tileset.hpp"
 #include "utils/gridDraw.hpp"
 namespace editor {
 struct TileSetCanvas : public edui::Canvas {
+	edui::SignalT<IVector> onTileSelected;
+
 	TileSetCanvas();
 
 	void setTexture(Texture texture);

@@ -31,6 +31,8 @@ using json = nlohmann::json;
 
 enum RoomLayerId { ROOM_TILES, ROOM_COLLISIONS, ROOM_ACTORS, ROOM_PROPS };
 
+const int ROOM_LAYER_COUNT = 4;
+
 /**
  * This class represents a game's room. It can contain the Player,
  * interactables, collisions and the TileMap
@@ -157,6 +159,8 @@ public:
 	void afterLoad() override;
 	void loadFile() override;
 	void beforeSave() override;
+
+	bool loadTiles = true;
 };
 
 #include <cereal/types/polymorphic.hpp>
