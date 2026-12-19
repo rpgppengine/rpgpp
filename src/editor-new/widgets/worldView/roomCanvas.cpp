@@ -2,6 +2,7 @@
 
 #include "basicTypes.hpp"
 #include "raylib.h"
+#include "widgets/roomToolbar.hpp"
 
 using namespace editor;
 
@@ -65,6 +66,10 @@ void RoomCanvas::drawCanvas() {
 		layer->draw();
 	}
 
+	IVector startTile = room->getStartTile();
+	auto startTileRect = room->getWorldTileRect(startTile);
+	DrawRectangleLinesEx(startTileRect, 4.0f, GREEN);
+
 	auto mouseTile = grid.getTileAtPosition(getMouseWorldPos());
 	if (mouseTile.valid()) {
 		drawToolAtMouse(mouseTile, room->getWorldTileRect(mouseTile));
@@ -111,5 +116,8 @@ void RoomCanvas::drawToolAtMouse(IVector mouseTile, Rectangle tileRect) {
 		} break;
 		case TOOL_EDIT:
 			break;
+		case TOOL_START: {
+			DrawRectangleLinesEx(tileRect, 4.0f, Fade(GREEN, 0.75f));
+		} break;
 	}
 }

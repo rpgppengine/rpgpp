@@ -37,18 +37,28 @@ struct MapModifyCommand : public Command {
 	RoomLayerObjVariant variant;
 
 	RoomTileEntry previous;
+	IVector previousStart;
 
 	void execute() override {
 		auto &layer = room->getLayer(layerId);
 		previous = layer.getAtVar(worldPos);
+		previousStart = room->getStartTile();
 
-		execMapModify(layer, tool, worldPos, variant);
+		if (tool == TOOL_START) {
+			room->setStartTile(worldPos.toFloat());
+		} else {
+			execMapModify(layer, tool, worldPos, variant);
+		}
 	}
 
 	void undo() override {
-		printf("undo\n");
 		auto &layer = room->getLayer(layerId);
-		layer.setAtVar(worldPos, previous);
+
+		if (tool == TOOL_START) {
+			room->setStartTile(previousStart.toFloat());
+		} else {
+			layer.setAtVar(worldPos, previous);
+		}
 	}
 };
 

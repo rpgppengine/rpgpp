@@ -55,6 +55,7 @@ std::array<RoomToolEntry, ROOMTOOL_COUNT> RoomToolbar::makeEntries() {
 	arr[TOOL_PLACE] = {ICON_PENCIL_BIG, "Place"};
 	arr[TOOL_ERASE] = {ICON_RUBBER, "Erase"};
 	arr[TOOL_EDIT] = {ICON_BURGER_MENU, "Edit"};
+	arr[TOOL_START] = {ICON_TARGET, "StartTile"};
 
 	return arr;
 }

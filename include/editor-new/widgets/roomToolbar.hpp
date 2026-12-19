@@ -6,9 +6,9 @@
 #include "edui/horizontalContainer.hpp"
 #include "edui/signal.hpp"
 namespace editor {
-enum RoomTool { TOOL_HAND, TOOL_PLACE, TOOL_ERASE, TOOL_EDIT };
+enum RoomTool { TOOL_HAND, TOOL_PLACE, TOOL_ERASE, TOOL_EDIT, TOOL_START };
 
-const int ROOMTOOL_COUNT = 4;
+const int ROOMTOOL_COUNT = 5;
 
 struct RoomToolEntry {
 	int iconId;

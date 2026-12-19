@@ -98,7 +98,7 @@ RoomPanel::RoomPanel() {
 	canvas->onTileClicked.connect([this](IVector worldPos) {
 		RoomTool tool = toolbar->getCurrentTool();
 
-		if (tool == TOOL_PLACE || tool == TOOL_ERASE) {
+		if (tool == TOOL_PLACE || tool == TOOL_ERASE || tool == TOOL_START) {
 			auto cmd = makeCommand(worldPos);
 			exec(std::move(cmd));
 		}
@@ -111,7 +111,7 @@ RoomPanel::RoomPanel() {
 	canvas->onBrush.connect([this](IVector worldPos) {
 		RoomTool tool = toolbar->getCurrentTool();
 
-		if (tool != TOOL_HAND) {
+		if (tool != TOOL_HAND && tool != TOOL_START) {
 			auto &room = resource->as<Room>();
 			RoomLayerId currentLayer = layer->getCurrentPageId();
 			auto &layer = room.getLayer(currentLayer);
@@ -126,8 +126,11 @@ RoomPanel::RoomPanel() {
 	});
 
 	canvas->onBrushFinished.connect([this](std::set<IVector> brushTiles) {
-		pushBrushCommand(brushTiles);
-		brushPrevious.clear();
+		RoomTool tool = toolbar->getCurrentTool();
+		if (tool == TOOL_PLACE || tool == TOOL_ERASE || tool == TOOL_EDIT) {
+			pushBrushCommand(brushTiles);
+			brushPrevious.clear();
+		}
 	});
 
 	canvas->pagesWidget = layer;
