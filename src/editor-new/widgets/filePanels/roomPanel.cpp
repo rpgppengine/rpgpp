@@ -3,12 +3,16 @@
 #include <cstddef>
 #include <cstdio>
 #include <memory>
+#include <set>
+#include <utility>
 
 #include "basicTypes.hpp"
+#include "commands/mapBrushCommand.hpp"
 #include "commands/mapModifyCommand.hpp"
 #include "edui/dropdown.hpp"
 #include "edui/gui.hpp"
 #include "room.hpp"
+#include "roomtypes.hpp"
 #include "services/interface.hpp"
 #include "tilesLayer.hpp"
 #include "widgets/layerPanels/roomLayerPanel.hpp"
@@ -47,18 +51,32 @@ RoomPanel::RoomPanel() {
 	layer->setSize({0, PROPERTIES_WIDTH}, {0, PROPERTIES_WIDTH});
 	add(layer);
 
+	layer->onSubmit.connect([this](RoomLayerObjVariant var) {
+		RoomTool tool = toolbar->getCurrentTool();
+
+		if (tool == TOOL_EDIT) {
+			auto worldPos = canvas->getSelectedTile();
+			auto cmd = makeCommand(worldPos);
+			exec(std::move(cmd));
+		}
+	});
+
 	// toolbar
 	toolbar = std::make_shared<RoomToolbar>();
 	toolbar->setSize({1, -(PROPERTIES_WIDTH + INTERFACE_SPACING)}, {0, TOOLBAR_HEIGHT});
 	add(toolbar);
 
 	toolbar->onToolChanged.connect([this](RoomTool newTool) {
+		canvas->tool = newTool;
+
 		auto pagePtr = layer->getCurrentPage();
 		if (pagePtr != nullptr) {
 			pagePtr->showTool(newTool);
 			canvas->setSelectionMode(newTool == TOOL_EDIT);
 		}
 	});
+
+	toolbar->onBrushToggled.connect([this](bool val) { canvas->setBrushMode(val); });
 
 	// Layer picker
 	auto layerDrop = std::make_shared<edui::Dropdown>();
@@ -78,36 +96,47 @@ RoomPanel::RoomPanel() {
 
 	// Command submission
 	canvas->onTileClicked.connect([this](IVector worldPos) {
-		RoomLayerId currentLayer = layer->getCurrentPageId();
 		RoomTool tool = toolbar->getCurrentTool();
 
 		if (tool == TOOL_PLACE || tool == TOOL_ERASE) {
-			printf("%i \n", currentLayer);
-
-			/*
-			Room &room = resource->as<Room>();
-			auto var = layer->getCurrentPage()->getVariant();
-			room.getLayer(currentLayer).setAtVar(worldPos, {true, var});
-			*/
-
-			Room &room = resource->as<Room>();
-			auto var = layer->getCurrentPage()->getVariant();
-
-			auto cmd = std::make_unique<MapModifyCommand>();
-			cmd->room = &resource->as<Room>();
-			cmd->worldPos = worldPos;
-			cmd->layerId = currentLayer;
-			cmd->tool = tool;
-			cmd->variant = var;
-
+			auto cmd = makeCommand(worldPos);
 			exec(std::move(cmd));
 		}
+		if (tool == TOOL_EDIT) {
+			auto &layer = resource->as<Room>().getLayer(this->layer->getCurrentPageId());
+			this->layer->getCurrentPage()->setVariant(layer.getAtVar(worldPos).obj);
+		}
 	});
+
+	canvas->onBrush.connect([this](IVector worldPos) {
+		RoomTool tool = toolbar->getCurrentTool();
+
+		if (tool != TOOL_HAND) {
+			auto &room = resource->as<Room>();
+			RoomLayerId currentLayer = layer->getCurrentPageId();
+			auto &layer = room.getLayer(currentLayer);
+
+			if (brushPrevious.count(worldPos) == 0) {
+				brushPrevious[worldPos] = layer.getAtVar(worldPos);
+			}
+
+			auto cmd = makeCommand(worldPos);
+			cmd->execute();
+		}
+	});
+
+	canvas->onBrushFinished.connect([this](std::set<IVector> brushTiles) {
+		pushBrushCommand(brushTiles);
+		brushPrevious.clear();
+	});
+
+	canvas->pagesWidget = layer;
 }
 
 void RoomPanel::init() {
 	Room &room = resource->as<Room>();
 	room.loadTiles = false;
+	layer->init(&room);
 	refresh();
 }
 
@@ -131,4 +160,40 @@ std::array<std::string, 4> RoomPanel::getLayerNames() {
 	arr[ROOM_ACTORS] = "Actors";
 	arr[ROOM_PROPS] = "Props";
 	return arr;
+}
+
+std::unique_ptr<MapModifyCommand> RoomPanel::makeCommand(IVector pos) {
+	RoomLayerId currentLayer = layer->getCurrentPageId();
+	RoomTool tool = toolbar->getCurrentTool();
+
+	Room &room = resource->as<Room>();
+	auto var = layer->getCurrentPage()->getVariant();
+
+	auto cmd = std::make_unique<MapModifyCommand>();
+	cmd->room = &resource->as<Room>();
+	cmd->worldPos = pos;
+	cmd->layerId = currentLayer;
+	cmd->tool = tool;
+	cmd->variant = var;
+
+	return cmd;
+}
+
+void RoomPanel::pushBrushCommand(std::set<IVector> &tiles) {
+	RoomLayerId currentLayer = layer->getCurrentPageId();
+	RoomTool tool = toolbar->getCurrentTool();
+
+	Room &room = resource->as<Room>();
+	auto var = layer->getCurrentPage()->getVariant();
+
+	auto cmd = std::make_unique<MapBrushCommand>();
+	cmd->room = &room;
+	cmd->tiles = tiles;
+	cmd->layerId = currentLayer;
+	cmd->tool = tool;
+	cmd->variant = var;
+
+	cmd->previous = brushPrevious;
+
+	exec(std::move(cmd));
 }

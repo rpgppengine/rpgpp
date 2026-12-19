@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <memory>
 
+#include "edui/toggleButton.hpp"
 #include "edui/toggleGroup.hpp"
 #include "edui/verticalContainer.hpp"
 #include "icons.hpp"
@@ -36,6 +37,15 @@ RoomToolbar::RoomToolbar() {
 		onToolChanged.invoke(static_cast<RoomTool>(index));
 		currentTool = static_cast<RoomTool>(index);
 	});
+
+	auto brushToggle = std::make_shared<edui::ToggleButton>();
+	brushToggle->iconId = ICON_BRUSH_CLASSIC;
+	brushToggle->translationId = "Room.Tools.Brush";
+	brushToggle->setText("Brush");
+	add(brushToggle);
+
+	brushToggle->resizeToFit();
+	brushToggle->onToggled.connect([this](bool val) { onBrushToggled.invoke(val); });
 }
 
 std::array<RoomToolEntry, ROOMTOOL_COUNT> RoomToolbar::makeEntries() {

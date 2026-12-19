@@ -17,6 +17,7 @@ struct RoomToolEntry {
 
 struct RoomToolbar : public edui::HorizontalContainer {
 	edui::SignalT<RoomTool> onToolChanged;
+	edui::SignalT<bool> onBrushToggled;
 
 	RoomToolbar();
 	RoomTool getCurrentTool();

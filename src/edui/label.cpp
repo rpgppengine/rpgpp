@@ -34,6 +34,7 @@ void Label::drawText() {
 	auto &rend = render->as<LabelRender>();
 
 	if (rend.font == nullptr) return;
+	if (text.empty()) return;
 
 	auto paddingRect = getPaddingRect();
 

@@ -7,7 +7,27 @@
 #include "roomtypes.hpp"
 #include "utils/command.hpp"
 #include "widgets/roomToolbar.hpp"
+
 namespace editor {
+inline void execMapModify(RoomLayer &layer, RoomTool tool, IVector worldPos, RoomLayerObjVariant &variant) {
+	// execute based on tool..
+	switch (tool) {
+		case TOOL_HAND:
+			break;
+		case TOOL_PLACE:
+			layer.setAtVar(worldPos, {true, variant});
+			break;
+		case TOOL_ERASE:
+			layer.removeAt(worldPos);
+			break;
+		case TOOL_EDIT:
+			layer.setAtVar(worldPos, {true, variant});
+			break;
+		default:
+			break;
+	}
+}
+
 struct MapModifyCommand : public Command {
 	Room *room;
 
@@ -22,29 +42,16 @@ struct MapModifyCommand : public Command {
 		auto &layer = room->getLayer(layerId);
 		previous = layer.getAtVar(worldPos);
 
-		// execute based on tool..
-		switch (tool) {
-			case TOOL_HAND:
-				break;
-			case TOOL_PLACE:
-				layer.setAtVar(worldPos, {true, variant});
-				break;
-			case TOOL_ERASE:
-				layer.removeAt(worldPos);
-				break;
-			case TOOL_EDIT:
-				layer.setAtVar(worldPos, {true, variant});
-				break;
-			default:
-				break;
-		}
+		execMapModify(layer, tool, worldPos, variant);
 	}
 
 	void undo() override {
+		printf("undo\n");
 		auto &layer = room->getLayer(layerId);
 		layer.setAtVar(worldPos, previous);
 	}
 };
+
 }  // namespace editor
 
 #endif

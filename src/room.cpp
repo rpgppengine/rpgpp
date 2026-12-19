@@ -416,6 +416,12 @@ void Room::setWorldTileSize(int tileSize) { this->worldTileSize = tileSize; }
 
 int Room::getWorldTileSize() const { return worldTileSize; }
 
+Rectangle Room::getWorldTileRect(IVector tile) {
+	Vector2 position = {static_cast<float>(worldTileSize * tile.x), static_cast<float>(worldTileSize * tile.y)};
+	Rectangle res = {position.x, position.y, static_cast<float>(worldTileSize), static_cast<float>(worldTileSize)};
+	return res;
+}
+
 void Room::setLock(bool val) { this->lock = val; }
 
 void Room::addPlayer(std::unique_ptr<Player> newPlayer) { this->player = std::move(newPlayer); }

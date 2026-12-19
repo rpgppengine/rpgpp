@@ -7,17 +7,24 @@
 #include <type_traits>
 
 #include "edui/container.hpp"
+#include "edui/signal.hpp"
 #include "room.hpp"
+#include "roomtypes.hpp"
 #include "widgets/layerPanels/roomLayerPanel.hpp"
 namespace editor {
 struct RoomLayerPages : public edui::Container {
+	edui::SignalT<RoomLayerObjVariant> onSubmit;
+
 	RoomLayerPages();
+	void init(Room *room);
+
 	void showPage(RoomLayerId id);
 	std::shared_ptr<RoomLayerPanel> getPage(RoomLayerId id);
 	std::shared_ptr<RoomLayerPanel> getCurrentPage();
 	RoomLayerId getCurrentPageId();
 
 private:
+	Room *room = nullptr;
 	std::array<std::shared_ptr<RoomLayerPanel>, ROOM_LAYER_COUNT> pages = {};
 	std::weak_ptr<RoomLayerPanel> lastPage;
 
@@ -30,6 +37,15 @@ private:
 			page->referId = id + 1;
 			add(page);
 			pages[id] = page;
+
+			std::weak_ptr<RoomLayerPanel> weakPage = page;
+			page->onSubmit.connect([this, weakPage](RoomLayerObjVariant var) {
+				if (auto sharedPage = weakPage.lock()) {
+					if (getCurrentPage()->referId == sharedPage->referId) {
+						onSubmit.invoke(var);
+					}
+				}
+			});
 		}
 	}
 };

@@ -2,10 +2,15 @@
 #define _EDITOR_WIDGETS_FILEPANELS_ROOMPANEL_H
 
 #include <array>
+#include <map>
 #include <memory>
+#include <set>
 #include <string>
 
+#include "basicTypes.hpp"
+#include "commands/mapModifyCommand.hpp"
 #include "edui/gui.hpp"
+#include "roomLayer.hpp"
 #include "services/interface.hpp"
 #include "widgets/filePanels/propertyFilePanel.hpp"
 #include "widgets/layerPanels/tilesLayerPanel.hpp"
@@ -30,7 +35,11 @@ private:
 	std::shared_ptr<RoomToolbar> toolbar;
 	std::shared_ptr<RoomLayerPages> layer;
 
+	std::map<IVector, RoomTileEntry> brushPrevious;
+
 	std::array<std::string, 4> getLayerNames();
+	std::unique_ptr<MapModifyCommand> makeCommand(IVector pos);
+	void pushBrushCommand(std::set<IVector> &tiles);
 };
 }  // namespace editor
 

@@ -1,5 +1,6 @@
 #include "widgets/filePanels/filePanel.hpp"
 
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <utility>
@@ -23,6 +24,8 @@ std::filesystem::path FilePanel::getSourcePath() { return sourcePath; }
 CommandHistory &FilePanel::getHistory() { return history; }
 
 void FilePanel::undo() {
+	std::printf("undo..\n");
+
 	history.undo();
 	resource->loadFile();
 	dirty.invoke(true);

@@ -32,7 +32,8 @@ Rectangle IconTextButton::getContentRect() {
 	if (iconId == 0) {
 		return Label::getContentRect();
 	} else {
-		return {rect.x + rect.height, rect.y, rect.width - EDUI_SECONDARY_HEIGHT, EDUI_SECONDARY_HEIGHT};
+		auto &rend = render->as<IconTextButtonRender>();
+		return {rect.x + rect.height - rend.padding, rect.y, rect.width - EDUI_SECONDARY_HEIGHT, EDUI_SECONDARY_HEIGHT};
 	}
 }
 
@@ -80,12 +81,19 @@ void IconTextButton::resizeToFit() {
 	float totalFontSize = rend.fontSize > 0 ? rend.fontSize : Gui::instance->labelFontSize;
 	float spacing = rend.spacing > 0 ? rend.spacing : Gui::instance->fontSpacing;
 
-	Vector2 textSize = MeasureTextEx(Gui::instance->font, text.c_str(), totalFontSize, spacing);
+	bool hasText = !text.empty();
+	bool hasIcon = iconId > 0;
+	float totalWidth = 0;
 
-	float totalWidth = textSize.x + (rend.padding * 2);
+	if (hasText) {
+		Vector2 textSize = MeasureTextEx(Gui::instance->font, text.c_str(), totalFontSize, spacing);
+		totalWidth = textSize.x + (rend.padding * 2);
 
-	if (iconId > 0) {
-		totalWidth += iconRectSize + (rend.padding * 2);
+		if (hasIcon) {
+			totalWidth += iconRectSize + (rend.padding * 2);
+		}
+	} else if (hasIcon) {
+		totalWidth = iconRectSize + (rend.padding * 2);
 	}
 
 	layout.width.offset = totalWidth;

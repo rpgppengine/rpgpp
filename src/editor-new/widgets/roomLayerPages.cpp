@@ -19,6 +19,14 @@ RoomLayerPages::RoomLayerPages() {
 	getPage(ROOM_TILES)->showTool(TOOL_HAND);
 }
 
+void RoomLayerPages::init(Room *room) {
+	this->room = room;
+
+	for (auto &page : pages) {
+		page->room = room;
+	}
+}
+
 void RoomLayerPages::showPage(RoomLayerId id) {
 	if (auto sharedPage = lastPage.lock()) {
 		sharedPage->visible = false;

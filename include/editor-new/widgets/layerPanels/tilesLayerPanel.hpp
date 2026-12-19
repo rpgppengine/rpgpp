@@ -3,6 +3,7 @@
 
 #include <memory>
 
+#include "basicTypes.hpp"
 #include "tileset.hpp"
 #include "widgets/layerPanels/roomLayerPanel.hpp"
 #include "widgets/worldView/tileSetCanvas.hpp"
@@ -12,6 +13,8 @@ struct TilesLayerPanel : public RoomLayerPanel {
 	void init(TileSet &tileSet);
 
 	RoomLayerObjVariant getVariant() override;
+	void setVariant(const RoomLayerObjVariant &var) override;
+	void drawVar(IVector pos) override;
 
 protected:
 	void place() override;

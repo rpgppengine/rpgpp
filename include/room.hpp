@@ -95,6 +95,7 @@ public:
 	void draw() const;
 	void setWorldTileSize(int tileSize);
 	int getWorldTileSize() const;
+	Rectangle getWorldTileRect(IVector tile);
 	void setLock(bool val);
 	/** Add the Player into this Room. A unique_ptr is passed whose ownership
 	 * will be moved into the Room.

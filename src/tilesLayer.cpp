@@ -35,13 +35,18 @@ void TilesLayer::drawTile(IVector key) {
 	Tile tile = map[key];
 	IVector atlasPos = tile.getAtlasTile().getAtlasCoords();
 
+	drawTileAt(key, atlasPos, alpha);
+}
+
+void TilesLayer::drawTileAt(IVector worldTile, IVector atlasTile, float alpha) {
 	float sourceTileSize = tileSet.getTileWidth();
 	float worldTileSize = getWorldTileSize();
 
-	Vector2 sourcePosition = {atlasPos.x * sourceTileSize, atlasPos.y * sourceTileSize};
+	Vector2 sourcePosition = {atlasTile.x * sourceTileSize, atlasTile.y * sourceTileSize};
 	Rectangle sourceTileRec = {sourcePosition.x, sourcePosition.y, sourceTileSize, sourceTileSize};
 
-	Vector2 position = {static_cast<float>(key.x * worldTileSize), static_cast<float>(key.y * worldTileSize)};
+	Vector2 position = {static_cast<float>(worldTile.x * worldTileSize),
+						static_cast<float>(worldTile.y * worldTileSize)};
 	Rectangle tileRec = {position.x, position.y, worldTileSize, worldTileSize};
 
 	DrawTexturePro(tileSet.getTexture(), sourceTileRec, tileRec, {0.0f, 0.0f}, 0.0f, Fade(WHITE, alpha));

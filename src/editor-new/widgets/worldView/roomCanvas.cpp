@@ -1,6 +1,7 @@
 #include "widgets/worldView/roomCanvas.hpp"
 
 #include "basicTypes.hpp"
+#include "raylib.h"
 
 using namespace editor;
 
@@ -25,7 +26,26 @@ void RoomCanvas::update() {
 				selectedTile = tileAtMouse;
 			}
 
-			onTileClicked.invoke(tileAtMouse);
+			if (!brushMode) {
+				onTileClicked.invoke(tileAtMouse);
+			}
+		}
+
+		if (IsMouseButtonDown(MOUSE_LEFT_BUTTON)) {
+			if (brushMode) {
+				IVector tileAtMouse = grid.getTileAtPosition(getMouseWorldPos());
+				if (brushTiles.count(tileAtMouse) == 0) {
+					onBrush.invoke(tileAtMouse);
+				}
+				brushTiles.emplace(tileAtMouse);
+			}
+		}
+
+		if (IsMouseButtonReleased(MOUSE_LEFT_BUTTON)) {
+			if (brushMode) {
+				onBrushFinished.invoke(brushTiles);
+			}
+			brushTiles.clear();
 		}
 	}
 }
@@ -47,6 +67,8 @@ void RoomCanvas::drawCanvas() {
 
 	auto mouseTile = grid.getTileAtPosition(getMouseWorldPos());
 	if (mouseTile.valid()) {
+		drawToolAtMouse(mouseTile, room->getWorldTileRect(mouseTile));
+
 		auto rect = grid.getTileRect(mouseTile);
 		DrawRectangleLinesEx(rect, 2.0f, Fade(DARKGRAY, 0.5f));
 	}
@@ -72,3 +94,22 @@ void RoomCanvas::setRoom(Room *room) {
 void RoomCanvas::setSelectionMode(bool val) { selectionMode = val; }
 
 IVector RoomCanvas::getSelectedTile() { return selectedTile; }
+
+void RoomCanvas::setBrushMode(bool val) { brushMode = val; }
+
+void RoomCanvas::drawToolAtMouse(IVector mouseTile, Rectangle tileRect) {
+	switch (tool) {
+		case TOOL_HAND:
+			break;
+		case TOOL_PLACE: {
+			if (auto sharedPages = pagesWidget.lock()) {
+				sharedPages->getCurrentPage()->drawVar(mouseTile);
+			}
+		} break;
+		case TOOL_ERASE: {
+			DrawRectangleRec(tileRect, Fade(MAROON, 0.75f));
+		} break;
+		case TOOL_EDIT:
+			break;
+	}
+}

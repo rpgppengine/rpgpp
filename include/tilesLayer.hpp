@@ -22,6 +22,8 @@ public:
 	void draw(float alpha = 1) override;
 	void unload() override;
 
+	void drawTileAt(IVector worldTile, IVector atlasTile, float alpha);
+
 	void setAtVar(IVector pos, const RoomTileEntry &obj) override;
 	RoomTileEntry getAtVar(IVector pos) override;
 	std::vector<RoomTileEntry> getEntries() override;
