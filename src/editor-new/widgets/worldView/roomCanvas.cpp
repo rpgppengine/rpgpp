@@ -2,6 +2,7 @@
 
 #include "basicTypes.hpp"
 #include "raylib.h"
+#include "room.hpp"
 #include "widgets/roomToolbar.hpp"
 
 using namespace editor;
@@ -62,24 +63,31 @@ void RoomCanvas::drawOverlay() {
 void RoomCanvas::drawCanvas() {
 	if (room == nullptr) return;
 
+	// layers
+	int i = 0;
 	for (auto &layer : room->getRoomLayers()) {
-		layer->draw();
+		RoomLayerId current = static_cast<RoomLayerId>(i);
+		float alpha = current == layerId ? 1 : 0.25f;
+		layer->draw(alpha);
+
+		i++;
 	}
 
+	// start tile
 	IVector startTile = room->getStartTile();
 	auto startTileRect = room->getWorldTileRect(startTile);
 	DrawRectangleLinesEx(startTileRect, 4.0f, GREEN);
 
+	// mouse tile
 	auto mouseTile = grid.getTileAtPosition(getMouseWorldPos());
-	if (mouseTile.valid()) {
-		drawToolAtMouse(mouseTile, room->getWorldTileRect(mouseTile));
+	drawToolAtMouse(mouseTile, room->getWorldTileRect(mouseTile));
+	auto rect = grid.getTileRect(mouseTile);
+	DrawRectangleLinesEx(rect, 2.0f, Fade(DARKGRAY, 0.5f));
 
-		auto rect = grid.getTileRect(mouseTile);
-		DrawRectangleLinesEx(rect, 2.0f, Fade(DARKGRAY, 0.5f));
-	}
-
+	// grid
 	grid.draw();
 
+	// selection mode
 	if (selectionMode) {
 		if (selectedTile.valid()) {
 			auto rect = grid.getTileRect(selectedTile);

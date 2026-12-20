@@ -39,6 +39,7 @@ public:
 		return rect;
 	}
 
+	virtual bool exists(IVector key) { return false; }
 	virtual void removeAt(IVector key) {}
 
 	template <typename T>
@@ -72,7 +73,7 @@ public:
 		}
 	}
 
-	bool exists(IVector key) { return map.count(key) > 0; }
+	bool exists(IVector key) override { return map.count(key) > 0; }
 
 	std::map<IVector, T> &getMap() { return map; }
 

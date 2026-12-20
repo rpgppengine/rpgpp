@@ -7,9 +7,12 @@
 #include <stdexcept>
 
 #include "actor.hpp"
+#include "basicTypes.hpp"
+#include "collisionsLayer.hpp"
 #include "conversion.hpp"
 #include "game.hpp"
 #include "interactable.hpp"
+#include "room.hpp"
 
 Player::Player() {
 	this->lock = false;
@@ -115,7 +118,20 @@ void Player::draw() const {
 	}
 }
 
+bool Player::stopOnCollide(Rectangle rect) {
+	if (actor == nullptr) return false;
+
+	Rectangle playerRect = actor->getCollisionRectWithVelocity(velocity);
+
+	if (CheckCollisionRecs(playerRect, rect)) {
+		velocity = Vector2{0, 0};
+		return true;
+	}
+	return false;
+}
+
 void Player::handleCollision() {
+	/*
 	if (actor == nullptr) return;
 
 	Rectangle playerRect = actor->getCollisionRectWithVelocity(velocity);
@@ -173,6 +189,16 @@ void Player::handleCollision() {
 
 			break;
 		}
+	}
+	*/
+
+	if (actor == nullptr) return;
+	auto &room = Game::getWorld().getRoom();
+
+	for (auto &entry : room.getLayer(ROOM_COLLISIONS).as<CollisionsLayer>().getMap()) {
+		IVector pos = entry.first;
+		auto tileRect = room.getWorldTileRect(pos);
+		if (stopOnCollide(tileRect)) break;
 	}
 }
 

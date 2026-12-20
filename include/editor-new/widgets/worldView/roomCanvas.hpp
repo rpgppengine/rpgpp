@@ -20,6 +20,7 @@ struct RoomCanvas : public edui::Canvas {
 	std::weak_ptr<RoomLayerPages> pagesWidget;
 
 	RoomTool tool;
+	RoomLayerId layerId;
 
 	RoomCanvas();
 

@@ -56,8 +56,9 @@ RoomPanel::RoomPanel() {
 
 		if (tool == TOOL_EDIT) {
 			auto worldPos = canvas->getSelectedTile();
-			auto cmd = makeCommand(worldPos);
-			exec(std::move(cmd));
+			bool shouldExecute = true;
+			auto cmd = makeCommand(worldPos, shouldExecute);
+			if (shouldExecute) exec(std::move(cmd));
 		}
 	});
 
@@ -92,6 +93,7 @@ RoomPanel::RoomPanel() {
 
 	layerDrop->onValueChanged.connect([this](edui::DropdownValue old, edui::DropdownValue newVal) {
 		layer->showPage(static_cast<RoomLayerId>(newVal.idx));
+		canvas->layerId = static_cast<RoomLayerId>(newVal.idx);
 	});
 
 	// Command submission
@@ -99,7 +101,8 @@ RoomPanel::RoomPanel() {
 		RoomTool tool = toolbar->getCurrentTool();
 
 		if (tool == TOOL_PLACE || tool == TOOL_ERASE || tool == TOOL_START) {
-			auto cmd = makeCommand(worldPos);
+			bool shouldExecute = true;
+			auto cmd = makeCommand(worldPos, shouldExecute);
 			exec(std::move(cmd));
 		}
 		if (tool == TOOL_EDIT) {
@@ -120,7 +123,8 @@ RoomPanel::RoomPanel() {
 				brushPrevious[worldPos] = layer.getAtVar(worldPos);
 			}
 
-			auto cmd = makeCommand(worldPos);
+			bool shouldExecute = true;
+			auto cmd = makeCommand(worldPos, shouldExecute);
 			cmd->execute();
 		}
 	});
@@ -139,6 +143,11 @@ RoomPanel::RoomPanel() {
 void RoomPanel::init() {
 	Room &room = resource->as<Room>();
 	room.loadTiles = false;
+
+	for (auto &layer : room.getRoomLayers()) {
+		layer->debugDraw = true;
+	}
+
 	layer->init(&room);
 	refresh();
 }
@@ -165,11 +174,12 @@ std::array<std::string, 4> RoomPanel::getLayerNames() {
 	return arr;
 }
 
-std::unique_ptr<MapModifyCommand> RoomPanel::makeCommand(IVector pos) {
+std::unique_ptr<MapModifyCommand> RoomPanel::makeCommand(IVector pos, bool &shouldExecute) {
 	RoomLayerId currentLayer = layer->getCurrentPageId();
 	RoomTool tool = toolbar->getCurrentTool();
 
 	Room &room = resource->as<Room>();
+	auto &layerObj = room.getLayer(currentLayer);
 	auto var = layer->getCurrentPage()->getVariant();
 
 	auto cmd = std::make_unique<MapModifyCommand>();
@@ -178,6 +188,13 @@ std::unique_ptr<MapModifyCommand> RoomPanel::makeCommand(IVector pos) {
 	cmd->layerId = currentLayer;
 	cmd->tool = tool;
 	cmd->variant = var;
+
+	shouldExecute = true;
+	if (tool == TOOL_ERASE) {
+		if (!layerObj.exists(pos)) {
+			shouldExecute = false;
+		}
+	}
 
 	return cmd;
 }

@@ -38,7 +38,7 @@ private:
 	std::map<IVector, RoomTileEntry> brushPrevious;
 
 	std::array<std::string, 4> getLayerNames();
-	std::unique_ptr<MapModifyCommand> makeCommand(IVector pos);
+	std::unique_ptr<MapModifyCommand> makeCommand(IVector pos, bool &shouldExecute);
 	void pushBrushCommand(std::set<IVector> &tiles);
 };
 }  // namespace editor
