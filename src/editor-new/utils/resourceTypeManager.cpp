@@ -122,6 +122,17 @@ RPGPP_RESOURCE ResourceTypeManager::getEnum(const std::string &title) {
 	return factory.typeId;
 }
 
+std::string ResourceTypeManager::getTitle(RPGPP_RESOURCE resId) {
+	std::string res = "";
+	for (auto &[key, factory] : factories) {
+		if (factory.typeId == resId) {
+			res = key;
+			break;
+		}
+	}
+	return res;
+}
+
 std::vector<std::filesystem::path> ResourceTypeManager::findAllOfType(const std::filesystem::path &base,
 																	  const std::string &title) {
 	auto cat = getCategory(title);

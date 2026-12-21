@@ -99,7 +99,8 @@ struct Gui {
 	void addMenuBar(std::shared_ptr<Widget> widget);
 
 	/* Add a custom key event */
-	void addKeyEvent(std::function<void(KeyboardKey, KeyModifier)>);
+	size_t addKeyEvent(std::function<void(KeyboardKey, KeyModifier)>);
+	void addKeyEvent(std::shared_ptr<Widget> container);
 
 	/* Load the names of the languages from an ini file. */
 	void loadTranslationNames(const std::string &filePath);

@@ -1,5 +1,6 @@
 #include "edui/label.hpp"
 
+#include <cmath>
 #include <cstdio>
 #include <memory>
 
@@ -50,6 +51,9 @@ void Label::drawText() {
 	textPos.y =
 		paddingRect.y + Lerp(0.0f, paddingRect.height - textSize.y, (static_cast<float>(rend.vertAlign) * 0.5f));
 	textPos.y += rend.fontYOffset;
+
+	textPos.x = std::floor(textPos.x);
+	textPos.y = std::floor(textPos.y);
 
 	DrawTextEx(*rend.font, shownText.c_str(), textPos, totalFontSize, spacing, rend.textColor);
 }

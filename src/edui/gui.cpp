@@ -36,6 +36,7 @@ void Gui::processWidget(std::shared_ptr<Widget> &widget) {
 				}
 				*/
 
+				/*
 				KeyModifier mod;
 				mod.alt = IsKeyDown(KEY_LEFT_ALT);
 				mod.ctrl = IsKeyDown(KEY_LEFT_CONTROL);
@@ -44,6 +45,7 @@ void Gui::processWidget(std::shared_ptr<Widget> &widget) {
 				if (lastKey != KEY_NULL && IsKeyDown(lastKey)) {
 					widget->keyPressed(lastKey, mod, true);
 				}
+				*/
 
 				notifyChild(&widget);
 				widget->as<Container>().notifyChildren(this);
@@ -254,7 +256,21 @@ void Gui::addMenuBar(std::shared_ptr<Widget> widget) {
 	hasMenuBar = true;
 }
 
-void Gui::addKeyEvent(std::function<void(KeyboardKey, KeyModifier)> func) { keyEvents.push_back(func); }
+size_t Gui::addKeyEvent(std::function<void(KeyboardKey, KeyModifier)> func) {
+	keyEvents.push_back(func);
+	return keyEvents.size() - 1;
+}
+
+void Gui::addKeyEvent(std::shared_ptr<Widget> container) {
+	std::weak_ptr<Widget> weak = container;
+	size_t id = addKeyEvent([this, weak](KeyboardKey key, KeyModifier mod) {
+		if (auto sharedContainer = weak.lock()) {
+			sharedContainer->keyPressed(key, mod, false);
+		}
+	});
+
+	container->onDeleted.connect([this, id] { keyEvents.erase(keyEvents.begin() + id); });
+}
 
 void Gui::notifyChild(std::shared_ptr<Widget> *widget) {
 	widget->get()->scrolled(GetMouseWheelMove());

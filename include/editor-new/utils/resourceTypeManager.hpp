@@ -143,6 +143,7 @@ public:
 	bool hasFactory(const std::string &title);
 	ResourceFactory &getFactory(const std::string &title);
 	RPGPP_RESOURCE getEnum(const std::string &title);
+	std::string getTitle(RPGPP_RESOURCE resId);
 	std::vector<std::filesystem::path> findAllOfType(const std::filesystem::path &base, const std::string &title);
 
 private:
