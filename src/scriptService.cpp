@@ -12,6 +12,8 @@
 #include "sol/state_view.hpp"
 #include "sol/table.hpp"
 
+ScriptService *ScriptService::instance = nullptr;
+
 static int wrap_exceptions(lua_State *L, lua_CFunction f) {
 	try {
 		return f(L);		   // Call wrapped function and return result.
@@ -25,7 +27,11 @@ static int wrap_exceptions(lua_State *L, lua_CFunction f) {
 	return lua_error(L);  // Rethrow as a Lua error.
 }
 
+ScriptService &ScriptService::getInstance() { return *instance; }
+
 ScriptService::ScriptService() {
+	ScriptService::instance = this;
+
 	state.open_libraries(sol::lib::base, sol::lib::string, sol::lib::os, sol::lib::table);
 	/*
 	lua_pushlightuserdata(state.lua_state(), (void *)wrap_exceptions);
@@ -36,6 +42,8 @@ ScriptService::ScriptService() {
 }
 
 ScriptService::ScriptService(bool typesOnly) {
+	ScriptService::instance = this;
+
 	state.open_libraries(sol::lib::base, sol::lib::string, sol::lib::os, sol::lib::table);
 	/*
 	lua_pushlightuserdata(state.lua_state(), (void *)wrap_exceptions);
@@ -73,6 +81,6 @@ void ScriptService::addToState(nlohmann::json &j) {
 }
 
 sol::environment ScriptService::createEnvironment() {
-	sol::environment env(state, state.globals());
+	sol::environment env(state, sol::create, state.globals());
 	return env;
 }

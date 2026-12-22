@@ -5,10 +5,13 @@
 #include <memory>
 
 #include "edui/iconTextButton.hpp"
+#include "edui/signal.hpp"
 #include "resource.hpp"
 #include "widgets/windows/resourceInputWindow.hpp"
 namespace editor {
 struct ResourceInput : public edui::IconTextButton {
+	edui::SignalT<std::filesystem::path> onPathChosen;
+
 	ResourceInput();
 
 	void leftMouseClicked() override;
@@ -17,6 +20,7 @@ struct ResourceInput : public edui::IconTextButton {
 	void setType(RPGPP_RESOURCE resType);
 	void setPath(const std::filesystem::path &path);
 	std::filesystem::path getPath();
+	std::filesystem::path getFullPath();
 
 private:
 	bool hasType = false;

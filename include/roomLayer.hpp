@@ -15,6 +15,7 @@ struct RoomTileEntry {
 class RoomLayer {
 public:
 	bool debugDraw = false;
+	bool loadActive = true;
 	int worldTileSize = 0;
 
 	virtual void setAtVar(IVector pos, const RoomTileEntry &obj) {}

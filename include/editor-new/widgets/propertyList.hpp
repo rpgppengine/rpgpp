@@ -9,6 +9,7 @@
 #include "edui/button.hpp"
 #include "edui/childWindow.hpp"
 #include "edui/gui.hpp"
+#include "edui/signal.hpp"
 #include "edui/verticalContainer.hpp"
 #include "edui/widget.hpp"
 #include "raylib.h"
@@ -16,6 +17,8 @@
 
 namespace editor {
 struct PropertyList : public edui::ChildWindow {
+	edui::SignalT2<std::string, ElementProperty> onPropChange;
+
 	PropertyList();
 
 	template <typename T>
@@ -37,7 +40,7 @@ struct PropertyList : public edui::ChildWindow {
 
 		auto &factory = Editor::getInstance().getResources().getVariantFactory();
 		auto entry = factory.getEntry<T>();
-		auto widget = entry.instantiate();
+		std::shared_ptr<ValueWidget> widget = entry.instantiate();
 		widget->setPosition({0.5, 0}, {0, 0});
 		widget->setSize({0.5, 0}, {1, 0});
 		widget->setValue(prop);
@@ -46,6 +49,9 @@ struct PropertyList : public edui::ChildWindow {
 
 		heightMultiplier = widget->preferredSize;
 		container->setSize({1, 0}, {0, heightMultiplier * edui::EDUI_SECONDARY_HEIGHT});
+
+		widget->onVarChange.connect(
+			[this, title](ElementProperty newVal) { this->onPropChange.invoke(title, newVal); });
 
 		return widget;
 	}
@@ -59,6 +65,7 @@ struct PropertyList : public edui::ChildWindow {
 	std::shared_ptr<ValueWidget> addPropertyVar(const std::string &title, ElementProperty &prop, int referId = 0);
 	std::shared_ptr<ValueWidget> getProperty(int referId);
 	std::shared_ptr<edui::Button> addButton(const std::string &title);
+	void clearProps();
 
 private:
 	std::shared_ptr<edui::VerticalContainer> content;

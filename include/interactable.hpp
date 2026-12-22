@@ -47,6 +47,8 @@ private:
 	sol::environment luaEnv;
 
 public:
+	bool reloadEnv = true;
+
 	/** Empty constructor */
 	Interactable();
 	/** Constructor using a JSON file. */
@@ -77,6 +79,10 @@ public:
 	void setType(const std::string &type);
 	/** Set a property of this interactable. */
 	void setProp(const std::string &key, ElementProperty value);
+	/** Get a list of user-defined properties. */
+	std::map<std::string, ElementProperty> getProperties();
+	/** Set properties using a map. */
+	void setProperties(std::map<std::string, ElementProperty> &map);
 	/** Set the source script file path. */
 	void setScriptSourcePath(const std::string &newPath);
 	/** Get source script file. */

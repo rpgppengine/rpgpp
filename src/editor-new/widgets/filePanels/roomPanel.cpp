@@ -12,6 +12,7 @@
 #include "edui/dropdown.hpp"
 #include "edui/gui.hpp"
 #include "room.hpp"
+#include "roomLayer.hpp"
 #include "roomtypes.hpp"
 #include "services/interface.hpp"
 #include "tilesLayer.hpp"
@@ -93,6 +94,7 @@ RoomPanel::RoomPanel() {
 
 	layerDrop->onValueChanged.connect([this](edui::DropdownValue old, edui::DropdownValue newVal) {
 		layer->showPage(static_cast<RoomLayerId>(newVal.idx));
+		layer->getCurrentPage()->showTool(toolbar->getCurrentTool());
 		canvas->layerId = static_cast<RoomLayerId>(newVal.idx);
 	});
 
@@ -107,7 +109,8 @@ RoomPanel::RoomPanel() {
 		}
 		if (tool == TOOL_EDIT) {
 			auto &layer = resource->as<Room>().getLayer(this->layer->getCurrentPageId());
-			this->layer->getCurrentPage()->setVariant(layer.getAtVar(worldPos).obj);
+			RoomTileEntry entry = layer.getAtVar(worldPos);
+			this->layer->getCurrentPage()->setVariant(entry.obj, entry.filled);
 		}
 	});
 

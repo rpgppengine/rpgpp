@@ -17,6 +17,10 @@ public:
 	void setAt(IVector key, Prop &val) override;
 	void setWithArgument(IVector key, ElementProperty arg) override;
 
+	void setAtVar(IVector pos, const RoomTileEntry &obj) override;
+	RoomTileEntry getAtVar(IVector pos) override;
+	std::vector<RoomTileEntry> getEntries() override;
+
 	void placeProp(IVector key, const std::string &source);
 
 	void afterLoad() override;

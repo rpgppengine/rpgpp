@@ -89,6 +89,7 @@ void VerticalContainer::updateContentRect() {
 
 	if (scissorRect.height > contentRect.height) {
 		overflown = true;
+		scrollbar->maxContent = content;
 	} else {
 		overflown = false;
 	}

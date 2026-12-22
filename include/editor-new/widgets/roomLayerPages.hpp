@@ -12,6 +12,8 @@
 #include "roomtypes.hpp"
 #include "widgets/layerPanels/roomLayerPanel.hpp"
 namespace editor {
+const float PAGE_PLACE_ALPHA = 0.5f;
+
 struct RoomLayerPages : public edui::Container {
 	edui::SignalT<RoomLayerObjVariant> onSubmit;
 

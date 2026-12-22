@@ -40,10 +40,14 @@ private:
 	std::string interactablePath = "";
 	/** Smart pointer that owns the Interactable */
 	Interactable interactable;
+	/** Whether this Prop will be interacted with on collision. */
+	bool onTouch = false;
 
 	friend class cereal::access;
 
 public:
+	float alpha = 1;
+
 	/** Empty constructor */
 	Prop();
 	/** Construct from a file. */
@@ -83,6 +87,8 @@ public:
 	Rectangle getWorldCollisionRect() const;
 	/** Get the position of the center of the collision rectangle. */
 	Vector2 getCollisionCenter() const;
+	void setOnTouch(bool val);
+	bool isOnTouch() const;
 	/** Whether this Prop has an Interactangle or not. */
 	bool getHasInteractable() const;
 	/** Set the 'hasInteractable' flag. */
@@ -102,7 +108,7 @@ public:
 	template <typename Archive>
 	void serialize(Archive &a) {
 		a(CEREAL_NVP(atlasRect), CEREAL_NVP(collisionRect), CEREAL_NVP(imagePath),
-		  cereal::make_nvp("interactablePath", getInteractablePath()));
+		  cereal::make_nvp("interactablePath", interactablePath));
 	}
 
 	void afterLoad() override;

@@ -4,6 +4,7 @@
 
 #include "room.hpp"
 #include "widgets/layerPanels/collisionsLayerPanel.hpp"
+#include "widgets/layerPanels/propsLayerPanel.hpp"
 #include "widgets/layerPanels/roomLayerPanel.hpp"
 #include "widgets/layerPanels/tilesLayerPanel.hpp"
 #include "widgets/roomToolbar.hpp"
@@ -14,7 +15,7 @@ RoomLayerPages::RoomLayerPages() {
 	setPage<TilesLayerPanel>(ROOM_TILES);
 	setPage<CollisionsLayerPanel>(ROOM_COLLISIONS);
 	setPage<RoomLayerPanel>(ROOM_ACTORS);
-	setPage<RoomLayerPanel>(ROOM_PROPS);
+	setPage<PropsLayerPanel>(ROOM_PROPS);
 
 	showPage(ROOM_TILES);
 	getPage(ROOM_TILES)->showTool(TOOL_HAND);
@@ -30,10 +31,10 @@ void RoomLayerPages::init(Room *room) {
 
 void RoomLayerPages::showPage(RoomLayerId id) {
 	if (auto sharedPage = lastPage.lock()) {
-		sharedPage->visible = false;
+		sharedPage->setVisible(false);
 	}
 
-	pages[id]->visible = true;
+	pages[id]->setVisible(true);
 	lastPage = pages[id];
 }
 

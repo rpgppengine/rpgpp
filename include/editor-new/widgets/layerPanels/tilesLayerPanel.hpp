@@ -13,7 +13,7 @@ struct TilesLayerPanel : public RoomLayerPanel {
 	void init(TileSet &tileSet);
 
 	RoomLayerObjVariant getVariant() override;
-	void setVariant(const RoomLayerObjVariant &var) override;
+	void setVariant(const RoomLayerObjVariant &var, bool filled) override;
 	void drawVar(IVector pos) override;
 
 protected:

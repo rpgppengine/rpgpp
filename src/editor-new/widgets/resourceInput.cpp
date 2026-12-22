@@ -22,7 +22,10 @@ void ResourceInput::leftMouseClicked() {
 	Editor::getInstance().getInterface().showTopWindow(window);
 	Editor::getInstance().getInterface().getEdui().addKeyEvent(window);
 
-	window->onConfirmed.connect([this](std::filesystem::path path) { setPath(path); });
+	window->onConfirmed.connect([this](std::filesystem::path path) {
+		setPath(path);
+		onPathChosen.invoke(getPath());
+	});
 
 	weakWindow = window;
 }
@@ -59,4 +62,10 @@ void ResourceInput::setPath(const std::filesystem::path &path) {
 	setText(path.filename());
 }
 
-std::filesystem::path ResourceInput::getPath() { return chosenPath; }
+std::filesystem::path ResourceInput::getPath() {
+	auto &resources = Editor::getInstance().getResources();
+	auto &project = resources.getProject();
+	return std::filesystem::relative(chosenPath, project.getBasePath());
+}
+
+std::filesystem::path ResourceInput::getFullPath() { return chosenPath; }

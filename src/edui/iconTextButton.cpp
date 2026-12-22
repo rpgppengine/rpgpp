@@ -39,10 +39,13 @@ Rectangle IconTextButton::getContentRect() {
 
 void IconTextButton::mouseEntered() {
 	if (hasTooltip) {
-		tooltip = std::make_shared<Tooltip>();
-		tooltip->setText(tooltipText);
-		tooltip->setPosition({0, static_cast<int>(GetMousePosition().x)}, {0, static_cast<int>(GetMousePosition().y)});
-		Gui::instance->add(tooltip, layerId + 1);
+		if (!tooltipText.empty()) {
+			tooltip = std::make_shared<Tooltip>();
+			tooltip->setText(tooltipText);
+			tooltip->setPosition({0, static_cast<int>(GetMousePosition().x)},
+								 {0, static_cast<int>(GetMousePosition().y)});
+			Gui::instance->add(tooltip, layerId + 1);
+		}
 	}
 	Label::mouseEntered();
 }

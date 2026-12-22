@@ -20,7 +20,7 @@ struct RoomLayerPanel : public edui::ChildWindow {
 
 	void showTool(RoomTool tool);
 	virtual RoomLayerObjVariant getVariant() { return {}; }
-	virtual void setVariant(const RoomLayerObjVariant &var) {}
+	virtual void setVariant(const RoomLayerObjVariant &var, bool filled) {}
 	virtual void drawVar(IVector pos) {}
 
 protected:

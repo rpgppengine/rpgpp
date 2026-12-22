@@ -89,10 +89,13 @@ void Label::resizeToFit() {
 
 void Label::mouseEntered() {
 	if (overflown && tooltipOnOverflow) {
-		this->tooltip = std::make_shared<Tooltip>();
-		tooltip->setText(text);
-		tooltip->setPosition({0, static_cast<int>(GetMousePosition().x)}, {0, static_cast<int>(GetMousePosition().y)});
-		Gui::instance->add(tooltip, layerId + 1);
+		if (!text.empty()) {
+			this->tooltip = std::make_shared<Tooltip>();
+			tooltip->setText(text);
+			tooltip->setPosition({0, static_cast<int>(GetMousePosition().x)},
+								 {0, static_cast<int>(GetMousePosition().y)});
+			Gui::instance->add(tooltip, layerId + 1);
+		}
 	}
 	Widget::mouseEntered();
 }

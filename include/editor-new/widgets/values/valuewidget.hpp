@@ -9,6 +9,8 @@
 
 namespace editor {
 struct ValueWidget : public edui::Container {
+	edui::SignalT<ElementProperty> onVarChange;
+
 	int preferredSize = 1;
 
 	ValueWidget() { this->render->border = 0; }
@@ -20,6 +22,10 @@ struct ValueWidget : public edui::Container {
 template <typename T>
 struct ValueWidgetT : public ValueWidget {
 	edui::SignalT2<T, T> onValueChanged;
+
+	ValueWidgetT<T>() {
+		onValueChanged.connect([this](T oldVal, T newVal) { onVarChange.invoke(newVal); });
+	}
 
 	virtual void setValue(const T &val) = 0;
 	virtual T getValue() = 0;

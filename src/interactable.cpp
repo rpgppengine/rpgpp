@@ -4,6 +4,7 @@
 #include <stdio.h>
 
 #include <exception>
+#include <map>
 #include <memory>
 #include <nlohmann/json_fwd.hpp>
 #include <string>
@@ -13,6 +14,7 @@
 #include "gamedata.hpp"
 #include "interfaceService.hpp"
 #include "resource.hpp"
+#include "scriptService.hpp"
 #include "sol/error.hpp"
 #include "sol/forward.hpp"
 #include "sol/protected_function_result.hpp"
@@ -45,6 +47,16 @@ void Interactable::afterLoad() {
 }
 
 void Interactable::loadFile() {
+	if (!reloadEnv) return;
+
+	luaEnv = ScriptService::getInstance().createEnvironment();
+
+	if (!scriptPath.empty()) {
+		luaEnv["self"] = this;
+		std::string luaCode = LoadFileText(scriptPath.c_str());
+		ScriptService::getInstance().getState().do_string(luaCode, luaEnv);
+	}
+
 	/*
 	if (!luaEnv.valid()) {
 		sol::state state;
@@ -128,6 +140,43 @@ void Interactable::setProp(const std::string &key, ElementProperty value) {
 	auto t = luaEnv["props"];
 	if (t.is<sol::table>()) {
 		t[key] = value;
+	}
+}
+
+std::map<std::string, ElementProperty> Interactable::getProperties() {
+	std::map<std::string, ElementProperty> map = {};
+
+	if (!luaEnv.valid()) {
+		TraceLog(TraceLogLevel::LOG_WARNING, "The environment of this Interactable is not valid.");
+	}
+
+	auto t = luaEnv["props"];
+	if (t.is<sol::table>()) {
+		for (auto &item : t.get<sol::table>()) {
+			if (item.first.is<std::string>() && item.second.is<ElementProperty>()) {
+				std::string propTitle = item.first.as<std::string>();
+				auto propVal = item.second.as<ElementProperty>();
+
+				map[propTitle] = propVal;
+			}
+		}
+	}
+
+	return map;
+}
+
+void Interactable::setProperties(std::map<std::string, ElementProperty> &map) {
+	if (!luaEnv.valid()) {
+		TraceLog(TraceLogLevel::LOG_WARNING, "The environment of this Interactable is not valid.");
+	}
+
+	auto t = luaEnv["props"];
+	if (t.is<sol::table>()) {
+		auto table = t.get<sol::table>();
+		for (auto &[key, val] : map) {
+			table[key] = val;
+		}
+		luaEnv["props"] = table;
 	}
 }
 

@@ -30,14 +30,15 @@ void Prop::afterLoad() {
 	auto inter = Game::getResources().getUnpacker().loadT<Interactable>(interactablePath, valid);
 	if (valid) {
 		this->interactable = inter;
+		this->hasInteractable = true;
 	}
 }
 
 void Prop::loadFile() {
 	this->texture = LoadTexture(imagePath.c_str());
 
-	setInteractablePath(interactablePath);
 	if (FileExists(interactablePath.c_str())) {
+		hasInteractable = true;
 		std::ifstream stream(interactablePath);
 		{
 			cereal::JSONInputArchive ar(stream);
@@ -45,6 +46,8 @@ void Prop::loadFile() {
 		}
 		interactable.loadFile();
 	}
+
+	this->interactable.reloadEnv = false;
 }
 
 Prop::Prop(const std::string &filePath) : Prop() {
@@ -156,6 +159,10 @@ Vector2 Prop::getCollisionCenter() const {
 	return Vector2{rect.x + (rect.width / 2), rect.y + (rect.height / 2)};
 }
 
+void Prop::setOnTouch(bool val) { this->onTouch = val; }
+
+bool Prop::isOnTouch() const { return onTouch; }
+
 bool Prop::getHasInteractable() const { return hasInteractable; }
 void Prop::setHasInteractable(bool value) { this->hasInteractable = value; }
 
@@ -180,7 +187,7 @@ Rectangle Prop::getRect() const {
 
 void Prop::draw() const {
 	Rectangle dest = getRect();
-	DrawTexturePro(texture, atlasRect, dest, Vector2{0, 0}, 0.0f, WHITE);
+	DrawTexturePro(texture, atlasRect, dest, Vector2{0, 0}, 0.0f, Fade(WHITE, alpha));
 
 	bool debugDraw = false;
 	if (Game::isUsingBin()) {

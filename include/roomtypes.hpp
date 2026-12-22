@@ -1,6 +1,8 @@
 #ifndef ROOMTYPES_H
 #define ROOMTYPES_H
 
+#include <map>
+#include <string>
 #include <vector>
 
 #include "basicTypes.hpp"
@@ -29,14 +31,14 @@ struct ActorInRoomBin {
 };
 
 struct PropInRoomBin {
-	std::string name;
+	std::string source;
 	IVector tilePos;
 	bool onTouch;
-	std::vector<std::uint8_t> propsCbor;
+	std::map<std::string, ElementProperty> props;
 
 	template <typename Archive>
 	void serialize(Archive &a) {
-		a(CEREAL_NVP(name), CEREAL_NVP(onTouch), CEREAL_NVP(propsCbor));
+		a(CEREAL_NVP(source), CEREAL_NVP(tilePos), CEREAL_NVP(onTouch), CEREAL_NVP(props));
 	}
 };
 
@@ -55,13 +57,12 @@ struct RoomData {
 	std::string tileSet = "";
 	std::vector<TileBin> tiles;
 	std::vector<ActorInRoomBin> actors;
-	std::vector<InteractableInRoomBin> interactables;
 	std::vector<PropInRoomBin> props;
 	std::vector<IVector> collisions;
 
 	template <typename Archive>
 	void serialize(Archive &a) {
-		a(CEREAL_NVP(tiles), CEREAL_NVP(actors), CEREAL_NVP(interactables), CEREAL_NVP(props));
+		a(CEREAL_NVP(tiles), CEREAL_NVP(actors), CEREAL_NVP(collisions), CEREAL_NVP(props));
 	}
 };
 
