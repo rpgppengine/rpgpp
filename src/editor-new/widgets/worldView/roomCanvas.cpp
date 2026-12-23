@@ -1,6 +1,7 @@
 #include "widgets/worldView/roomCanvas.hpp"
 
 #include "basicTypes.hpp"
+#include "edui/gui.hpp"
 #include "raylib.h"
 #include "room.hpp"
 #include "widgets/roomToolbar.hpp"

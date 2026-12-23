@@ -39,10 +39,6 @@ void PropsLayer::setAt(IVector key, Prop &val) {
 	int atlasTileSize = worldTileSize / RPGPP_DRAW_MULTIPLIER;
 	val.setAtlasRect({0, 0, static_cast<float>(atlasTileSize), static_cast<float>(atlasTileSize)});
 
-	if (Game::instancePtr() == nullptr) {
-		val.getInteractable().reloadEnv = false;
-	}
-
 	RoomLayerT<Prop>::setAt(key, val);
 }
 
@@ -66,10 +62,13 @@ void PropsLayer::setAtVar(IVector pos, const RoomTileEntry &obj) {
 		Prop *prop = getAt(pos);
 		prop->fullFilePath = bin.source;
 		prop->setOnTouch(bin.onTouch);
+		prop->preloadProps(bin.props);
+		/*
 		if (prop->getHasInteractable()) {
 			auto &inter = prop->getInteractable();
 			inter.setProperties(bin.props);
 		}
+		*/
 	}
 }
 
@@ -110,13 +109,13 @@ void PropsLayer::placeProp(IVector key, const std::string &source) {
 	Prop p;
 	if (Game::instancePtr() != nullptr) {
 		p = Game::getResources().getUnpacker().loadT<Prop>(source, valid);
-		p.afterLoad();
+		// p.afterLoad();
 	} else {
 		std::filesystem::path fPath = (GetWorkingDirectory());
 		fPath /= source;
 
 		p = deserializeResource<Prop>(fPath, valid);
-		p.loadFile();
+		// p.loadFile();
 	}
 
 	if (valid) {
@@ -133,5 +132,11 @@ void PropsLayer::afterLoad() {
 void PropsLayer::loadFile() {
 	for (auto &[key, prop] : map) {
 		prop.loadFile();
+	}
+}
+
+void PropsLayer::loadBin(std::vector<PropInRoomBin> &bin) {
+	for (auto &propBin : bin) {
+		setAtVar(propBin.tilePos, {true, propBin});
 	}
 }

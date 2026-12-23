@@ -66,29 +66,15 @@ void Room::afterLoad() {
 	auto ts = Game::getResources().getUnpacker().loadT<TileSet>(binData.tileSet, tileSetValid);
 	ts.afterLoad();
 
-	/*
-	tileMap->setTileSet(ts);
-	tileMap->setTiles(binData.tiles);
-
-	collisions->init(binData.collisions);
-	props->init(binData.props);
-	interactables->init(binData.interactables);
-	*/
-
 	roomLayers[ROOM_TILES]->as<TilesLayer>().setTileSet(ts);
 
-	if (loadTiles) {
-		roomLayers[ROOM_TILES]->as<TilesLayer>().loadBin(binData.tiles);
-		roomLayers[ROOM_COLLISIONS]->as<CollisionsLayer>().loadBin(binData.collisions);
-	}
+	setupLayersFromBin();
 
 	for (auto &layer : roomLayers) {
 		layer->afterLoad();
 	}
 
 	player->setFromBin(Game::getResources().getUnpacker().getMinData().gameSet.playerActorPath);
-
-	// IVector tileSize{getWorldTileSize(), getWorldTileSize()};
 	player->getActor().setTilePosition(startTile, ts.getTileSize());
 
 	// play music
@@ -105,35 +91,36 @@ void Room::loadFile() {
 	auto ts = deserializeResource<TileSet>(binData.tileSet, tileSetValid);
 	ts.loadFile();
 
-	/*
-	tileMap->setTileSet(ts);
-	tileMap->setTiles(binData.tiles);
-
-	collisions->init(binData.collisions);
-	props->init(binData.props);
-	interactables->init(binData.interactables);
-	*/
-
 	roomLayers[ROOM_TILES]->as<TilesLayer>().setTileSet(ts);
-	if (loadTiles) {
-		roomLayers[ROOM_TILES]->as<TilesLayer>().loadBin(binData.tiles);
-		roomLayers[ROOM_COLLISIONS]->as<CollisionsLayer>().loadBin(binData.collisions);
-	}
+
+	setupLayersFromBin();
 
 	for (auto &layer : roomLayers) {
 		layer->loadFile();
 	}
 }
 
+void Room::setupLayersFromBin() {
+	if (loadTiles) {
+		roomLayers[ROOM_TILES]->as<TilesLayer>().loadBin(binData.tiles);
+		roomLayers[ROOM_COLLISIONS]->as<CollisionsLayer>().loadBin(binData.collisions);
+		roomLayers[ROOM_PROPS]->as<PropsLayer>().loadBin(binData.props);
+	}
+}
+
 void Room::beforeSave() {
 	binData.tiles = {};
 	binData.collisions = {};
+	binData.props = {};
 
 	for (auto &tile : roomLayers[ROOM_TILES]->getEntries()) {
 		binData.tiles.push_back(std::get<TileBin>(tile.obj));
 	}
 	for (auto &tile : roomLayers[ROOM_COLLISIONS]->as<CollisionsLayer>().getMap()) {
 		binData.collisions.push_back(tile.first);
+	}
+	for (auto &tile : roomLayers[ROOM_PROPS]->getEntries()) {
+		binData.props.push_back(std::get<PropInRoomBin>(tile.obj));
 	}
 }
 
@@ -467,6 +454,10 @@ int Room::getWorldHeight() { return worldHeight; }
 void Room::setWorldHeight(int newVal) { worldHeight = newVal; }
 
 int Room::getWorldTileSize() { return getLayer(ROOM_TILES).as<TilesLayer>().getWorldTileSize(); }
+
+bool Room::isWorldPosValid(IVector tilePos) {
+	return tilePos.valid() && tilePos.x <= worldWidth && tilePos.y <= worldHeight;
+}
 
 CollisionsContainer &Room::getCollisions() const { return *this->collisions; }
 

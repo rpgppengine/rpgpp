@@ -25,12 +25,17 @@ void Prop::afterLoad() {
 	this->texture = LoadTextureFromImage(img);
 	UnloadImage(img);
 
+	if (hasInteractable) return;
+
 	setInteractablePath(interactablePath);
+
 	bool valid = false;
 	auto inter = Game::getResources().getUnpacker().loadT<Interactable>(interactablePath, valid);
 	if (valid) {
-		this->interactable = inter;
-		this->hasInteractable = true;
+		interactable = inter;
+		interactable.afterLoad();
+		interactable.setProperties(propsToSet);
+		hasInteractable = true;
 	}
 }
 
@@ -38,16 +43,16 @@ void Prop::loadFile() {
 	this->texture = LoadTexture(imagePath.c_str());
 
 	if (FileExists(interactablePath.c_str())) {
-		hasInteractable = true;
-		std::ifstream stream(interactablePath);
-		{
-			cereal::JSONInputArchive ar(stream);
-			ar(interactable);
+		bool valid = false;
+		auto inter = deserializeResource<Interactable>(interactablePath, valid);
+		inter.fullFilePath = interactablePath;
+		if (valid) {
+			interactable = inter;
+			interactable.loadFile();
+			interactable.setProperties(propsToSet);
+			hasInteractable = true;
 		}
-		interactable.loadFile();
 	}
-
-	this->interactable.reloadEnv = false;
 }
 
 Prop::Prop(const std::string &filePath) : Prop() {
@@ -178,6 +183,8 @@ std::string Prop::getInteractablePath() const { return interactablePath; }
 void Prop::setInteractableRef(const InteractableRef &inter) { setInteractablePath(inter.path); }
 
 InteractableRef Prop::getInteractableRef() { return interactablePath; }
+
+void Prop::preloadProps(std::map<std::string, ElementProperty> &map) { this->propsToSet = map; }
 
 Rectangle Prop::getRect() const {
 	Rectangle res = {worldPos.x, worldPos.y, atlasRect.width * RPGPP_DRAW_MULTIPLIER,

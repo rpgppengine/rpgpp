@@ -68,9 +68,9 @@ void lua_types_set(sol::state_view lua) {
 		"GetAt", &InteractablesContainer::getIntVec2);
 
 	lua.new_usertype<Interactable>(sol::no_construction(), "SetProp", &lua_interactable_setprop, "IsOnTouch",
-								   &Interactable::isOnTouch, "SetOnTouch", &Interactable::setOnTouch, "GetPosition",
-								   &Interactable::getWorldPos, "GetType", &Interactable::getType, "SetType",
-								   &Interactable::setType);
+								   &Interactable::isOnTouch, "GetProp", &Interactable::getProp, "SetOnTouch",
+								   &Interactable::setOnTouch, "GetPosition", &Interactable::getWorldPos, "GetType",
+								   &Interactable::getType, "SetType", &Interactable::setType);
 
 	lua.new_usertype<PropsContainer>(sol::no_construction(), "Push", &PropsContainer::addProp, "Remove",
 									 &PropsContainer::removeObjectVec2, "Exists",

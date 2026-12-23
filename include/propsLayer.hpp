@@ -2,10 +2,12 @@
 #define _RPGPP_PROPSLAYER_H
 
 #include <string>
+#include <vector>
 
 #include "basicTypes.hpp"
 #include "prop.hpp"
 #include "roomLayer.hpp"
+#include "roomtypes.hpp"
 
 class PropsLayer : public RoomLayerT<Prop> {
 public:
@@ -25,6 +27,8 @@ public:
 
 	void afterLoad() override;
 	void loadFile() override;
+
+	void loadBin(std::vector<PropInRoomBin> &bin);
 };
 
 #endif

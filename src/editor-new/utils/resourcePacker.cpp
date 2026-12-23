@@ -149,8 +149,7 @@ void ResourcePacker::packEngineResource(std::ofstream &out, const std::filesyste
 
 	std::string bytes = "";
 	if (factory.textFileMode) {
-		std::ifstream fileStream(filePath);
-		fileStream >> bytes;
+		bytes = LoadFileText(filePath.c_str());
 	} else {
 		bytes = factory.saveBin(filePath);
 	}

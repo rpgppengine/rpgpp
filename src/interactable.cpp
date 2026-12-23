@@ -37,38 +37,36 @@ Interactable::~Interactable() {
 }
 
 void Interactable::afterLoad() {
+	if (luaEnv.valid()) return;
+
 	luaEnv = Game::getScripts().createEnvironment();
 
 	if (!scriptPath.empty()) {
 		luaEnv["self"] = this;
-		std::string luaCode = Game::getResources().getUnpacker().loadText(scriptPath);
-		Game::getScripts().getState().do_string(luaCode, luaEnv);
+		std::string luaCode = Game::getResources().getUnpacker().loadScript(scriptPath);
+
+		auto res = ScriptService::getInstance().getState().safe_script(luaCode, luaEnv);
+		if (!res.valid()) {
+			sol::error err = res;
+			TraceLog(TraceLogLevel::LOG_ERROR, "Script loading error for Interactable: %s", err.what());
+		}
 	}
 }
 
 void Interactable::loadFile() {
-	if (!reloadEnv) return;
+	if (luaEnv.valid()) return;
 
 	luaEnv = ScriptService::getInstance().createEnvironment();
 
 	if (!scriptPath.empty()) {
 		luaEnv["self"] = this;
 		std::string luaCode = LoadFileText(scriptPath.c_str());
-		ScriptService::getInstance().getState().do_string(luaCode, luaEnv);
+		auto res = ScriptService::getInstance().getState().safe_script(luaCode, luaEnv);
+		if (!res.valid()) {
+			sol::error err = res;
+			TraceLog(TraceLogLevel::LOG_ERROR, "Script loading error for Interactable: %s", err.what());
+		}
 	}
-
-	/*
-	if (!luaEnv.valid()) {
-		sol::state state;
-		luaEnv = sol::environment(state);
-	}
-
-	if (!scriptPath.empty()) {
-		std::string luaCode = LoadFileText(scriptPath.c_str());
-		sol::state_view stateView(luaEnv.lua_state());
-		stateView.do_string(luaCode, luaEnv);
-	}
-	*/
 }
 
 Interactable::Interactable(const std::string &path) : Resource(RPGPP_RESOURCE_INTERACTABLE) {
@@ -143,6 +141,15 @@ void Interactable::setProp(const std::string &key, ElementProperty value) {
 	}
 }
 
+ElementProperty Interactable::getProp(const std::string &key) {
+	ElementProperty prop{};
+	auto t = luaEnv["props"];
+	if (t.is<sol::table>()) {
+		prop = t[key];
+	}
+	return prop;
+}
+
 std::map<std::string, ElementProperty> Interactable::getProperties() {
 	std::map<std::string, ElementProperty> map = {};
 
@@ -195,15 +202,10 @@ void Interactable::setDisplayTitle(const std::string &newTitle) { displayTitle =
 std::string &Interactable::getDisplayTitle() { return displayTitle; }
 
 void Interactable::interact() {
-	if (type.empty()) {
-		printf("%s \n", "Warning: This Interactable's type is empty.");
-		return;
-	}
-
 	auto &state = Game::getScripts().getState();
 
 	if (luaEnv.valid()) {
-		if (luaEnv["interact"].valid()) {
+		if (luaEnv["interact"].is<sol::function>()) {
 			sol::protected_function_result res = luaEnv["interact"]();
 			if (!res.valid()) {
 				sol::error err = res;
@@ -211,29 +213,4 @@ void Interactable::interact() {
 			}
 		}
 	}
-
-	/*
-	auto intBin = Game::getBin().interactables.at(type);
-	if (Game::getBin().scripts.count(intBin.scriptPath) != 0) {
-		auto bc = Game::getBin().scripts[intBin.scriptPath].bytecode;
-		auto result = state.safe_script(bc, &sol::script_pass_on_error);
-
-		if (!result.valid()) {
-			sol::error error = result;
-			std::cout << error.what() << std::endl;
-		}
-		if (result.status() != sol::call_status::ok) {
-			printf("uh oh: %i \n", static_cast<int>(result.status()));
-		}
-
-		if (state["interact"].valid()) {
-			sol::protected_function f(state["interact"]);
-			auto func_result = f();
-			if (!func_result.valid()) {
-				sol::error error = func_result;
-				std::cout << error.what() << std::endl;
-			}
-		}
-	}
-	*/
 }

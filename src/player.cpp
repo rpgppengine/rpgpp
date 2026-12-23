@@ -12,7 +12,9 @@
 #include "conversion.hpp"
 #include "game.hpp"
 #include "interactable.hpp"
+#include "propsLayer.hpp"
 #include "room.hpp"
+#include "roomtypes.hpp"
 
 Player::Player() {
 	this->lock = false;
@@ -53,6 +55,9 @@ void Player::update() {
 	Rectangle collisionRect = actor->getCollisionRect();
 	this->interactableArea =
 		Rectangle{collisionRect.x - 6, collisionRect.y - 6, collisionRect.width + 12, collisionRect.height + 12};
+	auto areaPos = Vector2Add({interactableArea.x, interactableArea.y}, actor->getPosition());
+	interactableArea.x = areaPos.x;
+	interactableArea.y = areaPos.y;
 
 	int change = 2;
 	velocity = Vector2{0, 0};
@@ -109,6 +114,7 @@ void Player::draw() const {
 		debugDraw = Game::getBin().gameSet.debugDraw;
 	}
 
+	debugDraw = true;
 	if (debugDraw) {
 		// debug draw interactable area..
 		Color interactableAreaDebugColor = ORANGE;
@@ -118,7 +124,7 @@ void Player::draw() const {
 	}
 }
 
-bool Player::stopOnCollide(Rectangle rect) {
+bool Player::checkCollide(Rectangle rect) {
 	if (actor == nullptr) return false;
 
 	Rectangle playerRect = actor->getCollisionRectWithVelocity(velocity);
@@ -129,6 +135,16 @@ bool Player::stopOnCollide(Rectangle rect) {
 	}
 	return false;
 }
+
+bool Player::stopOnCollide(Rectangle rect) {
+	bool res = checkCollide(rect);
+	if (res) {
+		velocity = Vector2{0, 0};
+	}
+	return res;
+}
+
+bool Player::checkInteract(Rectangle rect) { return CheckCollisionRecs(interactableArea, rect); }
 
 void Player::handleCollision() {
 	/*
@@ -200,9 +216,15 @@ void Player::handleCollision() {
 		auto tileRect = room.getWorldTileRect(pos);
 		if (stopOnCollide(tileRect)) break;
 	}
+
+	for (auto &[pos, entry] : room.getLayer(ROOM_PROPS).as<PropsLayer>().getMap()) {
+		auto rect = entry.getWorldCollisionRect();
+		if (stopOnCollide(rect)) break;
+	}
 }
 
 void Player::handleInteraction() {
+	/*
 	auto &room = Game::getWorld().getRoom();
 
 	std::vector<Interactable *> interactableTiles = room.getInteractables().getList();
@@ -238,6 +260,17 @@ void Player::handleInteraction() {
 		if (actor.hasInteractable()) {
 			if (CheckCollisionRecs(interactableArea, actor.getCollisionRect())) {
 				actor.getInteractable()->interact();
+				break;
+			}
+		}
+	}
+	*/
+
+	auto &room = Game::getWorld().getRoom();
+	for (auto &[pos, entry] : room.getLayer(ROOM_PROPS).as<PropsLayer>().getMap()) {
+		if (entry.getHasInteractable()) {
+			if (checkInteract(entry.getWorldCollisionRect())) {
+				entry.getInteractable().interact();
 				break;
 			}
 		}
@@ -280,7 +313,7 @@ Vector2 Player::getTilePosition() const { return actor->getTilePosition(); }
 void Player::setTilePosition(Vector2 tilePos) {
 	auto &room = Game::getWorld().getRoom();
 
-	if (!room.getTileMap()->worldPosIsValid(tilePos)) {
+	if (!room.isWorldPosValid(tilePos)) {
 		throw std::runtime_error(TextFormat("This world tile position does not exist: %i, %i",
 											static_cast<int>(tilePos.x), static_cast<int>(tilePos.y)));
 	}

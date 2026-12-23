@@ -72,6 +72,8 @@ private:
 	RoomData binData;
 	friend class cereal::access;
 
+	void setupLayersFromBin();
+
 public:
 	/** Empty constructor */
 	Room();
@@ -136,6 +138,7 @@ public:
 	void setWorldHeight(int newVal);
 
 	int getWorldTileSize();
+	bool isWorldPosValid(IVector tilePos);
 
 	/** Get a reference to the CollisionsContainer of this Room. */
 	CollisionsContainer &getCollisions() const;

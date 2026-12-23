@@ -1,5 +1,6 @@
 #include <cstdint>
 #include <sstream>
+#include <string>
 #include <utility>
 
 #include "bins.hpp"
@@ -221,9 +222,11 @@ std::string ResourceUnpacker::loadText(const std::string &title) {
 std::string ResourceUnpacker::loadScript(const std::string &title) {
 	auto chunk = getChunk(calcId(title));
 
-	std::stringstream stream;
-	stream.write(static_cast<char *>(chunk.data.raw), chunk.info.packedSize);
-	return stream.str();
+	std::string str(static_cast<char *>(chunk.data.raw), chunk.info.packedSize);
+	str.shrink_to_fit();
+	str = str.c_str();
+	printf("%zu \n", str.size());
+	return str;
 }
 
 Wave ResourceUnpacker::loadWave(const std::string &title) {

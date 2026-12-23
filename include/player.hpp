@@ -27,7 +27,10 @@ private:
 	Direction idleDirection;
 	Rectangle interactableArea;
 
+	bool checkCollide(Rectangle rect);
 	bool stopOnCollide(Rectangle rect);
+
+	bool checkInteract(Rectangle rect);
 
 	/** Handle the collision for this Player. */
 	void handleCollision();

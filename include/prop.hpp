@@ -3,6 +3,7 @@
 
 #include <raylib.h>
 
+#include <map>
 #include <memory>
 #include <nlohmann/json.hpp>
 #include <string>
@@ -42,6 +43,8 @@ private:
 	Interactable interactable;
 	/** Whether this Prop will be interacted with on collision. */
 	bool onTouch = false;
+
+	std::map<std::string, ElementProperty> propsToSet = {};
 
 	friend class cereal::access;
 
@@ -101,6 +104,7 @@ public:
 	std::string getInteractablePath() const;
 	void setInteractableRef(const InteractableRef &path);
 	InteractableRef getInteractableRef();
+	void preloadProps(std::map<std::string, ElementProperty> &map);
 	Rectangle getRect() const;
 	/** Draw routine. */
 	void draw() const;
