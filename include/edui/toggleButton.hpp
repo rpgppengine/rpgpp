@@ -36,6 +36,7 @@ struct ToggleButton : public IconTextButton {
 	void toggle();
 	void setActive();
 	void setInactive();
+	bool getActive();
 
 private:
 	bool active = false;

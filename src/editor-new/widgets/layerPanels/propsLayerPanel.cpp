@@ -96,7 +96,7 @@ void PropsLayerPanel::drawVar(IVector pos) {
 }
 
 void PropsLayerPanel::place() {
-	edit();
+	resourceInput->visible = true;
 
 	bin = PropInRoomBin{};
 	bin.source = resourceInput->getPath().string();

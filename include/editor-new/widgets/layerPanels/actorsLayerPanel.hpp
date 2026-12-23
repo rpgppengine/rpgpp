@@ -23,6 +23,8 @@ private:
 
 	ActorInRoomBin bin;
 	Actor actor;
+
+	void setupActor();
 };
 }  // namespace editor
 

@@ -47,6 +47,7 @@ void ToggleGroup::toggleItem(int index) {
 	}
 
 	widgets[index]->as<ToggleButton>().setActive();
+	widgets[index]->unfocused();
 	activeItem = widgets[index];
 }
 

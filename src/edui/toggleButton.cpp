@@ -64,3 +64,5 @@ void ToggleButton::setInactive() {
 	rend.bgColor = rend.inactiveColor;
 	rend.focusBgColor = rend.inactiveFocusColor;
 }
+
+bool ToggleButton::getActive() { return active; }

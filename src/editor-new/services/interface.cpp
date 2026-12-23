@@ -25,7 +25,15 @@ Interface::Interface() {
 
 	Editor::getInstance().getResources().getProject().projectOpened.connect([this] { showProjectScreen(); });
 
-	gui.addKeyEvent([this](KeyboardKey key, edui::KeyModifier mod) { handleKeybinds(key, mod); });
+	gui.addKeyEvent([this](KeyboardKey key, edui::KeyModifier mod) {
+		handleKeybinds(key, mod);
+		auto ptr = getViewerPanel();
+		if (ptr != nullptr) {
+			if (ptr->getCurrent() != nullptr) {
+				ptr->getCurrent()->keyPressed(key, mod);
+			}
+		}
+	});
 }
 
 void Interface::update() { gui.update(); }

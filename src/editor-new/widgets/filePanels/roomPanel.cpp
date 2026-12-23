@@ -9,13 +9,16 @@
 #include "basicTypes.hpp"
 #include "commands/mapBrushCommand.hpp"
 #include "commands/mapModifyCommand.hpp"
+#include "edui/container.hpp"
 #include "edui/dropdown.hpp"
 #include "edui/gui.hpp"
+#include "raylib.h"
 #include "room.hpp"
 #include "roomLayer.hpp"
 #include "roomtypes.hpp"
 #include "services/interface.hpp"
 #include "tilesLayer.hpp"
+#include "widgets/filePanels/propertyFilePanel.hpp"
 #include "widgets/layerPanels/roomLayerPanel.hpp"
 #include "widgets/layerPanels/tilesLayerPanel.hpp"
 #include "widgets/propertyList.hpp"
@@ -68,20 +71,12 @@ RoomPanel::RoomPanel() {
 	toolbar->setSize({1, -(PROPERTIES_WIDTH + INTERFACE_SPACING)}, {0, TOOLBAR_HEIGHT});
 	add(toolbar);
 
-	toolbar->onToolChanged.connect([this](RoomTool newTool) {
-		canvas->tool = newTool;
-
-		auto pagePtr = layer->getCurrentPage();
-		if (pagePtr != nullptr) {
-			pagePtr->showTool(newTool);
-			canvas->setSelectionMode(newTool == TOOL_EDIT);
-		}
-	});
+	toolbar->onToolChanged.connect([this](RoomTool newTool) { onToolChange(newTool); });
 
 	toolbar->onBrushToggled.connect([this](bool val) { canvas->setBrushMode(val); });
 
 	// Layer picker
-	auto layerDrop = std::make_shared<edui::Dropdown>();
+	layerDrop = std::make_shared<edui::Dropdown>();
 	layerDrop->translationId = "Room.Layers";
 	layerDrop->setPosition({1, -PROPERTIES_WIDTH}, {0, 0});
 	layerDrop->setSize({0, PROPERTIES_WIDTH}, {0, edui::EDUI_SECONDARY_HEIGHT});
@@ -141,6 +136,7 @@ RoomPanel::RoomPanel() {
 	});
 
 	canvas->pagesWidget = layer;
+	canvas->layerId = ROOM_TILES;
 }
 
 void RoomPanel::init() {
@@ -165,7 +161,93 @@ void RoomPanel::refresh() {
 	properties->getProperty(ROOM_HEIGHT)->setValue(room.getWorldHeight());
 	properties->getProperty(ROOM_MUSICSOURCE)->setValue(room.getMusicSourceRef());
 
+	if (canvas->tool == TOOL_EDIT) {
+		auto &layer = resource->as<Room>().getLayer(this->layer->getCurrentPageId());
+		RoomTileEntry entry = layer.getAtVar(canvas->getSelectedTile());
+		this->layer->getCurrentPage()->setVariant(entry.obj, entry.filled);
+	}
+
 	canvas->setRoom(&room);
+}
+
+void RoomPanel::keyPressed(KeyboardKey key, edui::KeyModifier mod, bool hold) {
+	PropertyFilePanel::keyPressed(key, mod, hold);
+
+	if (!mod.alt) {
+		handleKey(key);
+	} else {
+		handleAltKey(key);
+	}
+}
+
+void RoomPanel::handleKey(KeyboardKey key) {
+	if (key == KEY_B) {
+		toolbar->toggleBrush();
+		toolbar->unfocused();
+		canvas->setBrushMode(toolbar->getBrush());
+	}
+
+	switch (key) {
+		case KEY_Q:
+			toolbar->setTool(TOOL_HAND);
+			break;
+		case KEY_W:
+			toolbar->setTool(TOOL_PLACE);
+			break;
+		case KEY_E:
+			toolbar->setTool(TOOL_ERASE);
+			break;
+		case KEY_R:
+			toolbar->setTool(TOOL_EDIT);
+			break;
+		case KEY_T:
+			toolbar->setTool(TOOL_START);
+			break;
+		default:
+			break;
+	}
+
+	RoomTool newTool = toolbar->getCurrentTool();
+	onToolChange(newTool);
+}
+
+void RoomPanel::handleAltKey(KeyboardKey key) {
+	edui::DropdownValue newVal;
+	newVal.idx = -1;
+	switch (key) {
+		case KEY_T:
+			newVal.idx = static_cast<int>(ROOM_TILES);
+			break;
+		case KEY_C:
+			newVal.idx = static_cast<int>(ROOM_COLLISIONS);
+			break;
+		case KEY_A:
+			newVal.idx = static_cast<int>(ROOM_ACTORS);
+			break;
+		case KEY_P:
+			newVal.idx = static_cast<int>(ROOM_PROPS);
+			break;
+		default:
+			break;
+	}
+
+	if (newVal.idx > 0) {
+		layerDrop->setValue(newVal);
+
+		layer->showPage(static_cast<RoomLayerId>(newVal.idx));
+		layer->getCurrentPage()->showTool(toolbar->getCurrentTool());
+		canvas->layerId = static_cast<RoomLayerId>(newVal.idx);
+	}
+}
+
+void RoomPanel::onToolChange(RoomTool newTool) {
+	canvas->tool = newTool;
+
+	auto pagePtr = layer->getCurrentPage();
+	if (pagePtr != nullptr) {
+		pagePtr->showTool(newTool);
+		canvas->setSelectionMode(newTool == TOOL_EDIT);
+	}
 }
 
 std::array<std::string, 4> RoomPanel::getLayerNames() {

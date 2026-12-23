@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <memory>
 
+#include "edui/horizontalContainer.hpp"
 #include "edui/toggleButton.hpp"
 #include "edui/toggleGroup.hpp"
 #include "edui/verticalContainer.hpp"
@@ -19,7 +20,7 @@ RoomToolbar::RoomToolbar() {
 
 	auto arr = makeEntries();
 
-	auto toolsGroup = std::make_shared<edui::ToggleGroup>();
+	toolsGroup = std::make_shared<edui::ToggleGroup>();
 	toolsGroup->translationId = "Room.Tools";
 	toolsGroup->render->border = 0;
 	toolsGroup->render->as<edui::VerticalContainerRender>().space = INTERFACE_SPACING;
@@ -38,7 +39,7 @@ RoomToolbar::RoomToolbar() {
 		currentTool = static_cast<RoomTool>(index);
 	});
 
-	auto brushToggle = std::make_shared<edui::ToggleButton>();
+	brushToggle = std::make_shared<edui::ToggleButton>();
 	brushToggle->iconId = ICON_BRUSH_CLASSIC;
 	brushToggle->translationId = "Room.Tools.Brush";
 	brushToggle->setText("Brush");
@@ -46,6 +47,11 @@ RoomToolbar::RoomToolbar() {
 
 	brushToggle->resizeToFit();
 	brushToggle->onToggled.connect([this](bool val) { onBrushToggled.invoke(val); });
+}
+
+void RoomToolbar::unfocused() {
+	edui::HorizontalContainer::unfocused();
+	brushToggle->unfocused();
 }
 
 std::array<RoomToolEntry, ROOMTOOL_COUNT> RoomToolbar::makeEntries() {
@@ -61,3 +67,12 @@ std::array<RoomToolEntry, ROOMTOOL_COUNT> RoomToolbar::makeEntries() {
 }
 
 RoomTool RoomToolbar::getCurrentTool() { return currentTool; }
+
+void RoomToolbar::setTool(RoomTool tool) {
+	toolsGroup->toggleItem(static_cast<int>(tool));
+	currentTool = tool;
+}
+
+bool RoomToolbar::getBrush() { return brushToggle->getActive(); }
+
+void RoomToolbar::toggleBrush() { brushToggle->toggle(); }

@@ -1,7 +1,10 @@
 #include "widgets/layerPanels/actorsLayerPanel.hpp"
 
+#include "actor.hpp"
+#include "gamedata.hpp"
 #include "resource.hpp"
 #include "roomtypes.hpp"
+#include "widgets/roomLayerPages.hpp"
 
 using namespace editor;
 
@@ -11,7 +14,10 @@ ActorsLayerPanel::ActorsLayerPanel() {
 	layout->add(resourceInput);
 
 	resourceInput->setType(RPGPP_RESOURCE_ACTOR);
-	resourceInput->onPathChosen.connect([this](std::filesystem::path newPath) { onSubmit.invoke(bin); });
+	resourceInput->onPathChosen.connect([this](std::filesystem::path newPath) {
+		onSubmit.invoke(bin);
+		setupActor();
+	});
 
 	propsList = std::make_shared<PropertyList>();
 	propsList->setSize({1, 0}, {1, -((edui::EDUI_SECONDARY_HEIGHT + INTERFACE_SPACING) * 2)});
@@ -24,6 +30,7 @@ ActorsLayerPanel::ActorsLayerPanel() {
 
 	auto path = resourceInput->getPath();
 	bin.source = path;
+	setupActor();
 }
 
 RoomLayerObjVariant ActorsLayerPanel::getVariant() { return bin; }
@@ -41,11 +48,23 @@ void ActorsLayerPanel::setVariant(const RoomLayerObjVariant &var, bool filled) {
 	}
 }
 
-void ActorsLayerPanel::drawVar(IVector pos) {}
+void ActorsLayerPanel::drawVar(IVector pos) {
+	auto worldTileSize = IVector{room->getWorldTileSize(), room->getWorldTileSize()}.toFloat();
+	actor.setTilePosition(pos.toFloat(), worldTileSize);
+
+	actor.draw();
+}
 
 void ActorsLayerPanel::place() { resourceInput->visible = true; }
 
 void ActorsLayerPanel::edit() {
 	resourceInput->visible = true;
 	propsList->setVisible(true);
+}
+
+void ActorsLayerPanel::setupActor() {
+	bool valid = false;
+	actor = deserializeResource<Actor>(bin.source, valid);
+	actor.loadFile();
+	actor.alpha = PAGE_PLACE_ALPHA;
 }
