@@ -8,7 +8,7 @@
 #include "widgets/worldView/actorCanvas.hpp"
 
 namespace editor {
-enum ActorPropertyId { ACTOR_TILESET = 1, ACTOR_COLLISION_RECT };
+enum ActorPropertyId { ACTOR_TILESET = 1, ACTOR_COLLISION_RECT, ACTOR_INTERACTABLE };
 
 class ActorPanel : public PropertyFilePanel {
 public:

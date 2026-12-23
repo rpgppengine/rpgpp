@@ -42,17 +42,32 @@ void Actor::afterLoad() {
 		ts.afterLoad();
 		this->tileSet = ts;
 	}
+
+	bool interValid = false;
+	auto inter = Game::getResources().getUnpacker().loadT<Interactable>(interactablePath, interValid);
+	if (interValid) {
+		interactable = inter;
+		interactable.afterLoad();
+		interactable.setProperties(propsToSet);
+		hasInteractable = true;
+	}
 }
 
 void Actor::loadFile() {
-	if (!FileExists(tileSetSource.c_str())) return;
-
-	std::ifstream stream(tileSetSource);
-	{
-		cereal::JSONInputArchive ar(stream);
-		ar(tileSet);
+	bool tileSetValid = false;
+	tileSet = deserializeResource<TileSet>(tileSetSource, tileSetValid);
+	if (tileSetValid) {
+		tileSet.loadFile();
 	}
-	tileSet.loadFile();
+
+	bool interValid = false;
+	auto inter = deserializeResource<Interactable>(interactablePath, interValid);
+	if (interValid) {
+		interactable = inter;
+		interactable.loadFile();
+		interactable.setProperties(propsToSet);
+		hasInteractable = true;
+	}
 }
 
 Actor::Actor(const std::string &fileName) : Actor() {}
@@ -381,13 +396,19 @@ Vector2 calcActorTilePos(Vector2 newPosition, Vector2 worldTileSize, TileSet *ti
 	return resultVector;
 }
 
-bool Actor::hasInteractable() { return ownsInteractable; }
+bool Actor::getHasInteractable() { return hasInteractable; }
 
-void Actor::setHasInteractable(bool value) { ownsInteractable = value; }
+void Actor::setHasInteractable(bool value) { hasInteractable = value; }
 
-Interactable *Actor::getInteractable() { return &interactable; }
+Interactable &Actor::getInteractableRef() { return interactable; }
 
 void Actor::setInteractableFromPath(const std::string &path) {
 	// interactable = std::make_unique<Interactable>(path);
-	ownsInteractable = true;
+	hasInteractable = true;
 }
+
+void Actor::setInteractable(const InteractableRef &inter) { interactablePath = inter.path; }
+
+InteractableRef Actor::getInteractable() { return interactablePath; }
+
+void Actor::preloadProps(std::map<std::string, ElementProperty> &map) { this->propsToSet = map; }

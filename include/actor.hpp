@@ -87,11 +87,15 @@ private:
 	std::string lastAnimation = ANIM_DOWN_IDLE;
 	bool tempAnimIsPlayed = false;
 	/** Whether this Actor has an Interactable. */
-	bool ownsInteractable = false;
+	bool hasInteractable = false;
 	/** The Actor's Interactable. */
 	Interactable interactable;
+	/** Source of the Interactable */
+	std::string interactablePath;
 
 	friend class cereal::access;
+
+	std::map<std::string, ElementProperty> propsToSet = {};
 
 public:
 	/** Default constructor. */
@@ -176,17 +180,22 @@ public:
 	void addAnimation(const std::string &id, std::vector<IVector> frames);
 	void removeAnimation(const std::string &id);
 	/** Whether this Actor has an Interactable. */
-	bool hasInteractable();
+	bool getHasInteractable();
 	/** Set the 'ownsInteractable' flag. */
 	void setHasInteractable(bool value);
 	/** Get a pointer to this Actor's Interactable. */
-	Interactable *getInteractable();
+	Interactable &getInteractableRef();
 	/** Add an Interactable using an interactable file. */
 	void setInteractableFromPath(const std::string &interPath);
+	/** Set the Interactable. */
+	void setInteractable(const InteractableRef &inter);
+	InteractableRef getInteractable();
+	void preloadProps(std::map<std::string, ElementProperty> &map);
 
 	template <typename Archive>
 	void serialize(Archive &a) {
-		a(CEREAL_NVP(sourcePath), CEREAL_NVP(tileSetSource), CEREAL_NVP(animations), CEREAL_NVP(collisionRect));
+		a(CEREAL_NVP(sourcePath), CEREAL_NVP(tileSetSource), CEREAL_NVP(animations), CEREAL_NVP(collisionRect),
+		  CEREAL_NVP(interactablePath));
 	}
 
 	void afterLoad() override;

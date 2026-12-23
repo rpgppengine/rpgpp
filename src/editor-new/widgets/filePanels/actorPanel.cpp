@@ -24,6 +24,8 @@ ActorPanel::ActorPanel() {
 	bindProp<Actor, TileSetRef>("TileSet", ACTOR_TILESET, &Actor::getTileSetSource, &Actor::setTileSetSource);
 	auto info = bindProp<Actor, Rectangle>("Collision", ACTOR_COLLISION_RECT, &Actor::getCollisionRect,
 										   &Actor::setCollisionRect);
+	bindProp<Actor, InteractableRef>("Interactable", ACTOR_INTERACTABLE, &Actor::getInteractable,
+									 &Actor::setInteractable);
 
 	// canvas
 	canvas = std::make_shared<ActorCanvas>();
@@ -59,6 +61,7 @@ void ActorPanel::refresh() {
 
 	properties->getProperty(ACTOR_TILESET)->setValue(actor.getTileSetSource());
 	properties->getProperty(ACTOR_COLLISION_RECT)->setValue(actor.getCollisionRect());
+	properties->getProperty(ACTOR_INTERACTABLE)->setValue(actor.getInteractable());
 
 	auto ptr = &actor;
 	canvas->refresh();

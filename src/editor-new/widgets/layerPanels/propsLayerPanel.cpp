@@ -100,6 +100,8 @@ void PropsLayerPanel::place() {
 
 	bin = PropInRoomBin{};
 	bin.source = resourceInput->getPath().string();
+
+	setVariant(bin, true);
 }
 
 void PropsLayerPanel::edit() {

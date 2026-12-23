@@ -118,6 +118,11 @@ T deserializeResource(const std::filesystem::path &filePath, bool &valid) {
 	T res;
 
 	try {
+		if (!std::filesystem::exists(filePath)) {
+			valid = false;
+			return res;
+		}
+
 		std::ifstream stream(filePath);
 		cereal::JSONInputArchive ar(stream);
 		ar(res);
