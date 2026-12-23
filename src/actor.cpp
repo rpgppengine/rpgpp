@@ -237,7 +237,7 @@ void Actor::draw() const {
 		Rectangle{atlasCoords.x * atlasTileSize.x, atlasCoords.y * atlasTileSize.y, atlasTileSize.x, atlasTileSize.y};
 	auto worldRect = getRect();
 	// draw it
-	DrawTexturePro(texture, atlasRect, worldRect, origin, rotation, WHITE);
+	DrawTexturePro(texture, atlasRect, worldRect, origin, rotation, Fade(WHITE, alpha));
 
 	bool debugDraw = false;
 	if (Game::isUsingBin()) {
@@ -278,16 +278,15 @@ Vector2 Actor::getPosition() const { return position; }
 
 void Actor::setTilePosition(Vector2 newPosition, Vector2 tileSize) {
 	Vector2 actorTileSize = tileSet.getTileSize();
-	auto absolutePos =
-		Vector2{newPosition.x * tileSize.x * RPGPP_DRAW_MULTIPLIER, newPosition.y * tileSize.y * RPGPP_DRAW_MULTIPLIER};
+	auto absolutePos = Vector2{newPosition.x * tileSize.x, newPosition.y * tileSize.y};
 
 	float xDiff = 0;
-	if ((tileSet.getTileWidth() * RPGPP_DRAW_MULTIPLIER) > (tileSize.x * RPGPP_DRAW_MULTIPLIER)) {
-		xDiff = ((tileSet.getTileWidth() * RPGPP_DRAW_MULTIPLIER) - (tileSize.x * RPGPP_DRAW_MULTIPLIER)) / 2;
+	if ((tileSet.getTileWidth() * RPGPP_DRAW_MULTIPLIER) > (tileSize.x)) {
+		xDiff = ((tileSet.getTileWidth() * RPGPP_DRAW_MULTIPLIER) - (tileSize.x)) / 2;
 	}
 
-	auto resultVector = Vector2{absolutePos.x - xDiff, absolutePos.y - ((actorTileSize.y * RPGPP_DRAW_MULTIPLIER) -
-																		(tileSize.y * RPGPP_DRAW_MULTIPLIER))};
+	auto resultVector =
+		Vector2{absolutePos.x - xDiff, absolutePos.y - ((actorTileSize.y * RPGPP_DRAW_MULTIPLIER) - (tileSize.y))};
 	this->position = resultVector;
 	this->tilePosition = newPosition;
 }
@@ -312,6 +311,12 @@ Vector2 Actor::getCollisionCenter() const {
 	Vector2 result = {position.x + collisionRect.x + (collisionRect.width / 2),
 					  position.y + collisionRect.y + (collisionRect.height / 2)};
 	return result;
+}
+
+Rectangle Actor::getWorldCollisionRect() const {
+	Rectangle rect = {position.x + collisionRect.x, position.y + collisionRect.y, collisionRect.width,
+					  collisionRect.height};
+	return rect;
 }
 
 void Actor::playAnimation(Direction id) {

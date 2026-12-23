@@ -3,6 +3,7 @@
 #include <memory>
 
 #include "room.hpp"
+#include "widgets/layerPanels/actorsLayerPanel.hpp"
 #include "widgets/layerPanels/collisionsLayerPanel.hpp"
 #include "widgets/layerPanels/propsLayerPanel.hpp"
 #include "widgets/layerPanels/roomLayerPanel.hpp"
@@ -14,7 +15,7 @@ using namespace editor;
 RoomLayerPages::RoomLayerPages() {
 	setPage<TilesLayerPanel>(ROOM_TILES);
 	setPage<CollisionsLayerPanel>(ROOM_COLLISIONS);
-	setPage<RoomLayerPanel>(ROOM_ACTORS);
+	setPage<ActorsLayerPanel>(ROOM_ACTORS);
 	setPage<PropsLayerPanel>(ROOM_PROPS);
 
 	showPage(ROOM_TILES);

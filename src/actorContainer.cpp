@@ -9,6 +9,7 @@
 #include "raylib.h"
 
 void ActorContainer::init(std::vector<ActorInRoomBin> &vec) {
+	/*
 	for (auto &bin : vec) {
 		bool valid = false;
 		Actor actor = Game::getResources().getUnpacker().loadT<Actor>(bin.source, valid);
@@ -20,6 +21,7 @@ void ActorContainer::init(std::vector<ActorInRoomBin> &vec) {
 		entry.name = bin.name;
 		pushObject(bin.tilePos, std::move(entry));
 	}
+	*/
 }
 
 Actor &ActorContainer::getActor(const std::string &name) {

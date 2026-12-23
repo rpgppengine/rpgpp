@@ -98,6 +98,8 @@ private:
 	std::map<std::string, ElementProperty> propsToSet = {};
 
 public:
+	float alpha = 1.0f;
+
 	/** Default constructor. */
 	Actor();
 	/** Constructor that takes a path to the .ractor file. */
@@ -153,8 +155,6 @@ public:
 	int getAnimationCount();
 	/** Set this Actor's TileSet using a path to the tileset file. */
 	void setTileSet(const std::string &newTileSetSource);
-	/** The callback when the current frame changes. */
-	std::function<void(int)> onFrameChanged;
 	/** Get the collision rectangle of this Actor if it was moved by the
 	 * velocity vector */
 	Rectangle getCollisionRectWithVelocity(Vector2 velocity) const;
@@ -164,12 +164,14 @@ public:
 	void setCollisionRect(const Rectangle &rect);
 	/** Get collision center point. */
 	Vector2 getCollisionCenter() const;
+	Rectangle getWorldCollisionRect() const;
 	/** Temporarily play an animation */
 	void playAnimation(Direction id);
 	/** Check whether a temporary animation is playing */
 	bool isTempAnimationPlaying();
 	/** Change the Actor's current animation and play it. */
 	void changeAnimationDir(Direction id);
+	/** Change the Actor's current animation and play it. */
 	void changeAnimation(const std::string &id);
 	/* Get the id of the current animation. */
 	std::string getCurrentAnimationId();

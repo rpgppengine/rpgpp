@@ -18,15 +18,13 @@ struct TileBin {
 };
 
 struct ActorInRoomBin {
-	std::string name;
 	std::string source;
 	IVector tilePos;
-	std::string intType;
-	std::vector<std::uint8_t> propsCbor;
+	std::map<std::string, ElementProperty> props;
 
 	template <typename Archive>
 	void serialize(Archive &a) {
-		a(CEREAL_NVP(name), CEREAL_NVP(source), CEREAL_NVP(intType), CEREAL_NVP(propsCbor));
+		a(CEREAL_NVP(tilePos), CEREAL_NVP(source), CEREAL_NVP(props));
 	}
 };
 

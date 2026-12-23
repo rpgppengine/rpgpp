@@ -63,12 +63,6 @@ void PropsLayer::setAtVar(IVector pos, const RoomTileEntry &obj) {
 		prop->fullFilePath = bin.source;
 		prop->setOnTouch(bin.onTouch);
 		prop->preloadProps(bin.props);
-		/*
-		if (prop->getHasInteractable()) {
-			auto &inter = prop->getInteractable();
-			inter.setProperties(bin.props);
-		}
-		*/
 	}
 }
 
@@ -109,13 +103,11 @@ void PropsLayer::placeProp(IVector key, const std::string &source) {
 	Prop p;
 	if (Game::instancePtr() != nullptr) {
 		p = Game::getResources().getUnpacker().loadT<Prop>(source, valid);
-		// p.afterLoad();
 	} else {
 		std::filesystem::path fPath = (GetWorkingDirectory());
 		fPath /= source;
 
 		p = deserializeResource<Prop>(fPath, valid);
-		// p.loadFile();
 	}
 
 	if (valid) {

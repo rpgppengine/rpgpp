@@ -7,6 +7,7 @@
 #include <stdexcept>
 
 #include "actor.hpp"
+#include "actorsLayer.hpp"
 #include "basicTypes.hpp"
 #include "collisionsLayer.hpp"
 #include "conversion.hpp"
@@ -114,7 +115,6 @@ void Player::draw() const {
 		debugDraw = Game::getBin().gameSet.debugDraw;
 	}
 
-	debugDraw = true;
 	if (debugDraw) {
 		// debug draw interactable area..
 		Color interactableAreaDebugColor = ORANGE;
@@ -221,6 +221,11 @@ void Player::handleCollision() {
 		auto rect = entry.getWorldCollisionRect();
 		if (stopOnCollide(rect)) break;
 	}
+
+	for (auto &[pos, entry] : room.getLayer(ROOM_ACTORS).as<ActorsLayer>().getMap()) {
+		auto rect = entry.getWorldCollisionRect();
+		if (stopOnCollide(rect)) break;
+	}
 }
 
 void Player::handleInteraction() {
@@ -275,6 +280,15 @@ void Player::handleInteraction() {
 			}
 		}
 	}
+
+	for (auto &[pos, entry] : room.getLayer(ROOM_ACTORS).as<ActorsLayer>().getMap()) {
+		if (entry.getHasInteractable()) {
+			if (checkInteract(entry.getWorldCollisionRect())) {
+				entry.getInteractableRef().interact();
+				break;
+			}
+		}
+	}
 }
 
 void Player::setRoom(Room &room) const {
@@ -317,7 +331,9 @@ void Player::setTilePosition(Vector2 tilePos) {
 		throw std::runtime_error(TextFormat("This world tile position does not exist: %i, %i",
 											static_cast<int>(tilePos.x), static_cast<int>(tilePos.y)));
 	}
-	actor->setTilePosition(tilePos, room.getTileMap()->getTileSet()->getTileSize());
+
+	auto worldTileSize = IVector{room.getWorldTileSize(), room.getWorldTileSize()}.toFloat();
+	actor->setTilePosition(tilePos, worldTileSize);
 }
 
 Vector2 Player::getCollisionPos() const {

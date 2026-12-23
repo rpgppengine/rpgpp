@@ -156,7 +156,8 @@ public:
 	void serialize(Archive &a) {
 		a(cereal::make_nvp("tileSet", binData.tileSet), CEREAL_NVP(startTile), CEREAL_NVP(musicSource),
 		  CEREAL_NVP(worldWidth), CEREAL_NVP(worldHeight), cereal::make_nvp("collisions", binData.collisions),
-		  cereal::make_nvp("props", binData.props), cereal::make_nvp("tileMap", binData.tiles));
+		  cereal::make_nvp("actors", binData.actors), cereal::make_nvp("props", binData.props),
+		  cereal::make_nvp("tileMap", binData.tiles));
 	}
 
 	void afterLoad() override;

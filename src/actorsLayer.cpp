@@ -10,6 +10,7 @@
 #include "gamedata.hpp"
 #include "raylib.h"
 #include "roomLayer.hpp"
+#include "roomtypes.hpp"
 
 ActorsLayer::ActorsLayer() {}
 
@@ -28,6 +29,7 @@ void ActorsLayer::update() {
 void ActorsLayer::drawBeforeY(float y, float alpha) {
 	for (auto &[key, actor] : map) {
 		if (actor.getCollisionCenter().y <= y) {
+			actor.alpha = alpha;
 			actor.draw();
 		}
 	}
@@ -36,6 +38,7 @@ void ActorsLayer::drawBeforeY(float y, float alpha) {
 void ActorsLayer::drawAfterY(float y, float alpha) {
 	for (auto &[key, actor] : map) {
 		if (actor.getCollisionCenter().y >= y) {
+			actor.alpha = alpha;
 			actor.draw();
 		}
 	}
@@ -53,17 +56,61 @@ void ActorsLayer::setWithArgument(IVector key, ElementProperty arg) {
 	}
 }
 
+void ActorsLayer::setAtVar(IVector pos, const RoomTileEntry &obj) {
+	if (!obj.filled) {
+		removeAt(pos);
+	} else {
+		ActorInRoomBin bin = std::get<ActorInRoomBin>(obj.obj);
+
+		if (!exists(pos)) {
+			placeActor(pos, bin.source);
+		}
+
+		Actor *actor = getAt(pos);
+		actor->fullFilePath = bin.source;
+		actor->preloadProps(bin.props);
+	}
+}
+
+RoomTileEntry ActorsLayer::getAtVar(IVector pos) {
+	RoomTileEntry entry;
+	entry.filled = exists(pos);
+	if (entry.filled) {
+		ActorInRoomBin bin;
+		Actor *actor = getAt(pos);
+
+		bin.tilePos = actor->getTilePosition();
+		bin.source = actor->fullFilePath;
+		if (actor->getHasInteractable()) {
+			bin.props = actor->getInteractableRef().getProperties();
+		}
+
+		entry.obj = bin;
+	}
+
+	return entry;
+}
+
+std::vector<RoomTileEntry> ActorsLayer::getEntries() {
+	std::vector<RoomTileEntry> vec;
+	for (auto &[key, val] : map) {
+		if (exists(key)) {
+			auto var = getAtVar(key);
+			vec.push_back(var);
+		}
+	}
+	return vec;
+}
+
 void ActorsLayer::placeActor(IVector key, const std::string &source) {
 	bool valid = false;
 	Actor actor;
 	if (Game::instancePtr() != nullptr) {
 		actor = Game::getResources().getUnpacker().loadT<Actor>(source, valid);
-		actor.afterLoad();
 	} else {
 		std::filesystem::path fPath = GetWorkingDirectory();
 		fPath /= source;
 		actor = deserializeResource<Actor>(fPath, valid);
-		actor.loadFile();
 	}
 
 	if (valid) {
@@ -80,5 +127,11 @@ void ActorsLayer::afterLoad() {
 void ActorsLayer::loadFile() {
 	for (auto &[key, actor] : map) {
 		actor.loadFile();
+	}
+}
+
+void ActorsLayer::loadBin(std::vector<ActorInRoomBin> &bin) {
+	for (auto &actorBin : bin) {
+		setAtVar(actorBin.tilePos, {true, actorBin});
 	}
 }

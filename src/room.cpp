@@ -75,7 +75,7 @@ void Room::afterLoad() {
 	}
 
 	player->setFromBin(Game::getResources().getUnpacker().getMinData().gameSet.playerActorPath);
-	player->getActor().setTilePosition(startTile, ts.getTileSize());
+	player->setTilePosition(startTile);
 
 	// play music
 	if (!musicSource.empty()) {
@@ -105,6 +105,7 @@ void Room::setupLayersFromBin() {
 		roomLayers[ROOM_TILES]->as<TilesLayer>().loadBin(binData.tiles);
 		roomLayers[ROOM_COLLISIONS]->as<CollisionsLayer>().loadBin(binData.collisions);
 		roomLayers[ROOM_PROPS]->as<PropsLayer>().loadBin(binData.props);
+		roomLayers[ROOM_ACTORS]->as<ActorsLayer>().loadBin(binData.actors);
 	}
 }
 
@@ -112,6 +113,7 @@ void Room::beforeSave() {
 	binData.tiles = {};
 	binData.collisions = {};
 	binData.props = {};
+	binData.actors = {};
 
 	for (auto &tile : roomLayers[ROOM_TILES]->getEntries()) {
 		binData.tiles.push_back(std::get<TileBin>(tile.obj));
@@ -121,6 +123,9 @@ void Room::beforeSave() {
 	}
 	for (auto &tile : roomLayers[ROOM_PROPS]->getEntries()) {
 		binData.props.push_back(std::get<PropInRoomBin>(tile.obj));
+	}
+	for (auto &tile : roomLayers[ROOM_ACTORS]->getEntries()) {
+		binData.actors.push_back(std::get<ActorInRoomBin>(tile.obj));
 	}
 }
 
